@@ -1,5 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="title_combine_joycons">合并 Joy-Con 左右手柄</string>
+    <string name="joycon_system_capabilities">系统振动：%1$s · 陀螺仪：%2$s</string>
+    <string name="joycon_capability_available">可用</string>
+    <string name="joycon_capability_missing">安卓未暴露</string>
+    <string name="joycon_capability_unchecked">未检测</string>
+    <string name="summary_combine_joycons">将一代左右 Joy-Con 竖握合并为一个玩家。仅在左右各有一只未配对手柄时自动配对，下次串流生效。</string>
     <!-- Shortcut strings -->
     <string name="scut_deleted_pc"> 电脑已删除 </string>
     <string name="scut_not_paired"> 电脑未配对 </string>
@@ -135,6 +141,18 @@
     <string name="game_menu_toggle_mouse_on"> 手柄模拟鼠标-打开 </string>
     <string name="game_menu_toggle_mouse_off"> 手柄模拟鼠标-关闭 </string>
     <string name="game_menu_controller_mouse">手柄鼠标</string>
+    <string name="title_controller_mouse_settings">手柄鼠标模式</string>
+    <string name="summary_controller_mouse_settings">指针速度、滚动摇杆和十字键功能</string>
+    <string name="controller_mouse_pointer_speed">指针速度</string>
+    <string name="controller_mouse_pointer_speed_summary">调整摇杆控制鼠标时的移动速度</string>
+    <string name="controller_mouse_scroll_stick">滚动摇杆</string>
+    <string name="controller_mouse_scroll_stick_summary">选择鼠标模式下负责滚动的摇杆</string>
+    <string name="controller_mouse_scroll_none">不滚动（双摇杆控制指针）</string>
+    <string name="controller_mouse_dpad_behavior">十字键功能</string>
+    <string name="controller_mouse_dpad_behavior_summary">仅在手柄鼠标模式下生效</string>
+    <string name="controller_mouse_dpad_scroll">滚动页面</string>
+    <string name="controller_mouse_dpad_arrows">方向键 ↑ ↓ ← →</string>
+    <string name="controller_mouse_speed_percent">%1$d%%</string>
     <string name="game_menu_disconnect"> 断开连接 </string>
     <string name="game_menu_disconnect_and_quit"> 断开并退出串流 </string>
     <string name="game_menu_cancel"> 取消 </string>
@@ -190,15 +208,28 @@
     <string name="summary_resolution_list">高分辨率提升图像清晰度，低分辨率提升在低端设备和较慢网络中的串流体验。</string>
     <string name="title_custom_resolutions">自定义分辨率</string>
     <string name="summary_custom_resolutions">添加或删除“串流分辨率”列表中的自定义分辨率。</string>
-    <string name="custom_resolution_input_title">输入自定义分辨率</string>
-    <string name="width_label">宽度:</string>
-    <string name="height_label">高度:</string>
-    <string name="width_hint">3000</string>
-    <string name="height_hint">2000</string>
-    <string name="add_resolution">添加分辨率</string>
-    <string name="invalid_resolution_format">分辨率格式无效，请使用 宽度x高度 格式</string>
+    <string name="width_hint">2560</string>
+    <string name="height_hint">1440</string>
     <string name="resolution_already_exists">该分辨率已存在</string>
-    <string name="resolution_added_successfully">分辨率添加成功</string>
+    <string name="custom_resolution_add_short">添加</string>
+    <string name="custom_resolution_info_contentdesc">使用提示</string>
+    <string name="custom_resolution_info_tooltip">非必要请勿使用此功能，仅限于需要避让的特殊场景。</string>
+    <string name="custom_resolution_field_width">宽</string>
+    <string name="custom_resolution_field_height">高</string>
+    <string name="custom_resolution_readout_hint">输入后自动显示画面比例</string>
+    <!-- 参数按语言进位(见 resolutionPixelsText):中文传「万像素」(px/10000),其他语言传 MP(px/1000000)。翻译时保持单位与进位一致。 -->
+    <string name="custom_resolution_pixels_format">%1$.0f 万像素</string>
+    <string name="custom_resolution_error_empty_width">请输入宽度</string>
+    <string name="custom_resolution_error_empty_height">请输入高度</string>
+    <string name="custom_resolution_error_range_width">宽度需在 320–7680 之间</string>
+    <string name="custom_resolution_error_range_height">高度需在 240–4320 之间</string>
+    <string name="custom_resolution_error_even_width">宽度必须为偶数</string>
+    <string name="custom_resolution_error_even_height">高度必须为偶数</string>
+    <string name="custom_resolution_empty_title">还没有自定义分辨率</string>
+    <string name="custom_resolution_empty_hint">在上方输入宽和高，或点一个预设快速填入</string>
+    <string name="custom_resolution_tag_ultrawide">带鱼屏</string>
+    <string name="custom_resolution_tag_portrait">竖屏</string>
+    <string name="custom_resolution_delete_contentdesc">删除 %1$d×%2$d</string>
     <string name="title_fps_list">串流帧率</string>
     <string name="summary_fps_list">高帧数提升视频流流畅度，低帧数提升在低端设备中的串流体验。</string>
     <string name="title_seekbar_bitrate">串流码率</string>
@@ -218,7 +249,7 @@
     <string name="summary_show_low_resolution_presets">在分辨率列表中添加 360p 和 480p，供极慢网络或低性能设备兼容使用。</string>
     <string name="title_checkbox_stretch_video">将画面拉伸至全屏</string>
     <string name="summary_checkbox_stretch_video">改变串流画面宽高比以铺满屏幕，可能造成画面变形。</string>
-    <string name="title_checkbox_disable_warnings">隐藏串流连接警告</string>
+    <string name="title_checkbox_disable_warnings">隐藏串流警告通知弹窗</string>
     <string name="summary_checkbox_disable_warnings">串流期间隐藏连接质量警告浮层。</string>
     <string name="title_checkbox_enable_pip">画中画（仅观看）</string>
     <string name="summary_checkbox_enable_pip">允许多任务时观看串流画面，但是不能操作。</string>
@@ -243,6 +274,8 @@
     <string name="category_input_settings">触控、鼠标与键盘</string>
     <string name="title_checkbox_touchscreen_trackpad">将触控屏作为触控板使用</string>
     <string name="summary_checkbox_touchscreen_trackpad">如果启用，则将触控屏作为触控板使用。如果禁用，则启用多点触控模式。</string>
+    <string name="title_checkbox_touch_keyboard_auto_invoke">自动弹出电脑触摸键盘</string>
+    <string name="summary_checkbox_touch_keyboard_auto_invoke">启用后，串流的电脑在文本框获得焦点时会自动弹出其触摸键盘（需要带有虚拟触摸屏的 Sunshine 主机）。</string>
 
     <string name="title_seekbar_long_press_flat_region">长按防抖半径</string>
     <string name="summary_seekbar_long_press_flat_region">手指停留在此半径内时持续发送初始位置，以减少全屏长按抖动；设为 0 则关闭。</string>
@@ -265,6 +298,7 @@
     <string name="game_rumble_mode_controller">手柄振动</string>
     <string name="title_seekbar_deadzone">摇杆死区</string>
     <string name="summary_seekbar_deadzone">忽略此半径内的摇杆位移；部分游戏还会额外应用更大的死区。</string>
+    <string name="toast_zero_deadzone_warning" formatted="false">0% 死区会发送所有非零摇杆位移，手柄漂移可能导致意外移动。</string>
     <string name="title_checkbox_xb1_driver">Xbox 360/One USB 手柄驱动</string>
     <string name="summary_checkbox_xb1_driver">为缺少原生 Xbox 手柄支持的设备启用内置 USB 驱动。</string>
     <string name="title_dualsense_direct_bluetooth">DualSense 系统蓝牙输出（实验性）</string>
@@ -390,20 +424,20 @@
 
     <string name="title_checkbox_flip_face_buttons">交换 A/B 与 X/Y 按键</string>
     <string name="summary_checkbox_flip_face_buttons">同时交换实体手柄和屏幕控制上的这两组按键。</string>
-    <string name="category_on_screen_controls_settings">屏幕控制按钮设置</string>
+    <string name="category_on_screen_controls_settings">屏幕虚拟手柄按钮</string>
     <string name="title_checkbox_show_onscreen_controls">显示屏幕控制按钮</string>
     <string name="summary_checkbox_show_onscreen_controls">在触摸屏上显示一层虚拟手柄。</string>
     <string name="title_checkbox_vibrate_osc"> 启用震动 </string>
     <string name="summary_checkbox_vibrate_osc"> 使用屏幕控制按钮时震动设备以模拟游戏震动效果。 </string>
     <string name="title_only_l3r3">只显示 L3 和 R3</string>
     <string name="summary_only_l3r3">隐藏除 L3 和 R3 外的所有虚拟按钮。</string>
-    <string name="title_show_guide_button">显示 Guide 按钮</string>
-    <string name="summary_show_guide_button">在屏幕上显示 Guide 按钮。</string>
-    <string name="title_reset_osc">重置已保存的屏幕控制布局</string>
-    <string name="summary_reset_osc">把所有屏幕控制按钮恢复为默认大小和位置。</string>
-    <string name="dialog_title_reset_osc">重置按钮布局</string>
-    <string name="dialog_text_reset_osc">确定要删除已保存的屏幕按钮布局吗？</string>
-    <string name="toast_reset_osc_success"> 屏幕按钮布局已经重置 </string>
+    <string name="title_show_guide_button">显示手柄 Guide/Home 键（西瓜键）</string>
+    <string name="summary_show_guide_button">在屏幕虚拟手柄上显示原生手柄 Guide/Home 键；它不是 Win+G 键盘快捷键。</string>
+    <string name="title_reset_osc">重置已保存的屏幕虚拟手柄布局</string>
+    <string name="summary_reset_osc">把所有屏幕虚拟手柄按钮恢复为默认大小和位置。</string>
+    <string name="dialog_title_reset_osc">重置虚拟手柄布局</string>
+    <string name="dialog_text_reset_osc">确定要删除已保存的屏幕虚拟手柄按钮布局吗？</string>
+    <string name="toast_reset_osc_success">屏幕虚拟手柄按钮布局已重置</string>
     <string name="category_float_ball_settings">悬浮球设置</string>
     <string name="title_checkbox_enable_float_ball">启用悬浮球</string>
     <string name="summary_checkbox_enable_float_ball">显示一个可交互的悬浮球，用于快速操作。</string>
@@ -532,6 +566,7 @@
     <string name="pcview_theme_light">浅色</string>
     <string name="pcview_theme_dark">深色</string>
     <string name="pcview_theme_applied">主题已切换为%1$s</string>
+
     <string name="pcview_press_back_again_to_exit">再按一次返回键退出</string>
     <string name="title_enable_host_cadence_precise_sync">精确同步更顺滑</string>
     <string name="summary_enable_host_cadence_precise_sync">网络稳定时可减少规律性小卡顿，90/120 FPS 下更容易感觉到。可能增加约 1-3 ms 延迟。</string>
@@ -628,6 +663,15 @@
     <string name="about_dialog_bilibili_summary">关注账号，获取版本动态与功能演示</string>
     <string name="about_dialog_handbook_action">文档手册</string>
     <string name="about_dialog_ecosystem_action">基地生态</string>
+    <string name="about_dialog_open_source_action">开源许可</string>
+    <string name="open_source_title">开源许可</string>
+    <string name="open_source_intro">查看此应用所含开源组件的项目来源和许可文本</string>
+    <string name="open_source_back">返回</string>
+    <string name="open_source_component_details">组件详情</string>
+    <string name="open_source_version">版本：%1$s</string>
+    <string name="open_source_license">许可：%1$s</string>
+    <string name="open_source_project">项目地址：%1$s</string>
+    <string name="open_source_license_text">查看完整许可文本</string>
     <string name="about_dialog_ecosystem_title">基地生态</string>
     <string name="about_dialog_ecosystem_lead">从主机端到手机、平板、电视和桌面客户端，选择适合你的平台。</string>
     <string name="about_dialog_ecosystem_footer">项目将通过安全的外部浏览器打开。</string>
@@ -667,8 +711,13 @@
     <string name="summary_checkbox_enable_audiofx">允许均衡器等系统效果处理 Moonlight 本机解码的音频；直通音频会绕过这些效果，此选项也可能增加延迟。</string>
     <string name="title_checkbox_enable_spatializer">启用空间音频 (Android 13+)</string>
     <string name="summary_checkbox_enable_spatializer">对 Moonlight 本机解码的音频使用 Android 空间化处理，需要 Android 13 和兼容的输出设备；直通音频会绕过此处理。</string>
-    <string name="title_checkbox_enable_mic">将本机麦克风发送到主机（实验性）</string>
-    <string name="summary_checkbox_enable_mic">把本机麦克风音频发送到主机，需要 Sunshine Foundation 20250720 或更高版本。</string>
+    <string name="title_checkbox_enable_mic">启用麦克风</string>
+    <string name="summary_checkbox_enable_mic">把本机麦克风音频发送到主机，需要 Foundation Sunshine 2025.0720 或更高版本。</string>
+    <string name="title_list_mic_initial_state">麦克风初始状态</string>
+    <string name="summary_list_mic_initial_state">选择每次串流开始时的麦克风状态。</string>
+    <string name="mic_initial_state_off">关闭</string>
+    <string name="mic_initial_state_on">开启</string>
+    <string name="mic_initial_state_follow_last">跟随上次状态</string>
     <string name="title_list_mic_menu_action_mode">串流菜单中的麦克风操作</string>
     <string name="summary_list_mic_menu_action_mode">选择串流返回菜单中的麦克风按钮执行什么操作。</string>
     <string name="title_seekbar_mic_bitrate">麦克风传输音质</string>
@@ -749,7 +798,7 @@
     <!-- Crown feature area -->
     <string name="category_crown_features">王冠</string>
     <string name="title_crown_super_features">启用 Crown 配置</string>
-    <string name="summary_crown_super_features">把屏幕按键、快捷动作、触控模式和反馈设置作为命名配置整套切换。</string>
+    <string name="summary_crown_super_features">虚拟屏幕按键解决方案。把屏幕按键、快捷动作、触控模式和振动反馈设置作为命名配置整套切换。</string>
     <string name="title_export_super_config">导出配置</string>
     <string name="summary_export_super_config">导出自定义按钮的和串流内设置的配置文件。</string>
     <string name="title_import_super_config">导入配置</string>
@@ -775,15 +824,15 @@
     <string name="game_menu_configure_crown_function">返回键打开王冠</string>
     <string name="crown_control_visibility_subtitle">临时收起或显示屏幕按键</string>
     <string name="crown_control_touch_subtitle">暂停或恢复当前档案的触控输入</string>
-    <string name="crown_control_profiles_subtitle">切换已保存的按键、触控和反馈档案</string>
+    <string name="crown_control_profiles_subtitle">切换当前按键、触控、振动反馈配置</string>
     <string name="crown_control_layout_subtitle">移动和调整屏幕按键</string>
     <string name="crown_control_back_key_subtitle">用返回键快速打开王冠面板</string>
     <string name="toast_elements_visible">按键已显示</string>
     <string name="toast_elements_hidden">按键已隐藏</string>
     <string name="toast_back_key_menu_switch_1">已退出王冠配置</string>
     <string name="toast_back_key_menu_switch_2">已进入王冠配置</string>
-    <string name="game_menu_edit_mode">按键布局</string>
-    <string name="game_menu_configure_settings">配置档案</string>
+    <string name="game_menu_edit_mode">编辑按键布局</string>
+    <string name="game_menu_configure_settings">切换配置</string>
 
     <!-- External display -->
     <string name="title_use_external_display">把串流发送到外接显示器</string>
@@ -1083,7 +1132,7 @@
 
     <!-- 屏幕组合模式 -->
     <string name="title_screen_combination_mode">主机显示器排列</string>
-    <string name="summary_screen_combination_mode">选择 Sunshine Base 如何排列或组合主机显示器，需要兼容的 Sunshine Base 主机。</string>
+    <string name="summary_screen_combination_mode">选择 Foundation Sunshine 如何排列或组合主机显示器，需要兼容的 Foundation Sunshine 主机。</string>
     <string name="screen_combination_mode_dialog_subtitle">Sunshine 基地适用</string>
     <string name="screen_mode_host_default">跟随主机</string>
     <string name="screen_mode_no_operation">无操作模式</string>
@@ -1253,7 +1302,7 @@
     <string name="layout_dlg_peer_info_item_text_9d9a3">延迟:</string>
     <string name="layout_dlg_peer_info_item_text_681b4">流量 (收/发):</string>
     <string name="layout_game_menu_super_empty_text_a7970">还没有炒鸡指令哦</string>
-    <string name="layout_game_menu_super_empty_text_fac9d">快去用 Sunshine 基地版 为应用添加超级指令吧~ (๑•̀ㅂ•́)و✧</string>
+    <string name="layout_game_menu_super_empty_text_fac9d">快去用 Foundation Sunshine 为应用添加超级指令吧~ (๑•̀ㅂ•́)و✧</string>
     <string name="game_menu_super_commands">超级指令</string>
     <string name="layout_item_key_value_text_0952a">分区 1</string>
     <string name="layout_item_key_value_hint_dd44f">分区名称，为空时为键值名</string>
@@ -1273,7 +1322,7 @@
     <string name="layout_page_analog_stick_text_4b292">字体按下颜色</string>
     <string name="page_config_section_profile">档案</string>
     <string name="page_config_section_touch">触控</string>
-    <string name="page_config_section_feedback">反馈</string>
+    <string name="page_config_section_feedback">振动反馈</string>
     <string name="crown_profile_name_title">档案名称</string>
     <string name="crown_profile_name_error">档案名称需为 1-10 个字符</string>
     <string name="layout_page_config_text_9eba2">当前档案</string>
@@ -1283,8 +1332,8 @@
     <string name="layout_page_device_text_mmo_true_text">仅鼠标移动</string>
     <string name="layout_page_device_text_mmo_false_text">鼠标移动+点击</string>
     <string name="layout_page_config_text_8ea81">多点触控</string>
-    <string name="layout_page_config_text_cd2c1">游戏反馈</string>
-    <string name="layout_page_config_text_f4651">按键反馈</string>
+    <string name="layout_page_config_text_cd2c1">设备同步振动</string>
+    <string name="layout_page_config_text_f4651">虚拟按键振动</string>
     <string name="layout_page_config_text_66ab5">新建</string>
     <string name="layout_page_config_text_df603">完成</string>
     <string name="layout_page_device_text_5f411">返回</string>
@@ -1433,6 +1482,19 @@
     <string name="keyboard_picker_main_description">主键盘按键</string>
     <string name="keyboard_picker_nav_description">功能键和导航键</string>
     <string name="keyboard_picker_num_description">数字小键盘</string>
+    <string name="crown_key_mouse_left_short">鼠左</string>
+    <string name="crown_key_mouse_middle_short">鼠中</string>
+    <string name="crown_key_mouse_right_short">鼠右</string>
+    <string name="crown_key_scroll_up_short">滚上</string>
+    <string name="crown_key_scroll_down_short">滚下</string>
+    <string name="crown_key_dpad_up_short">上</string>
+    <string name="crown_key_dpad_down_short">下</string>
+    <string name="crown_key_dpad_left_short">左</string>
+    <string name="crown_key_dpad_right_short">右</string>
+    <string name="crown_key_start_short">开始</string>
+    <string name="crown_key_guide_short">西瓜键</string>
+    <string name="crown_key_back_short">返回</string>
+    <string name="crown_key_guide_description">原生手柄 Guide/Home 键（西瓜键）</string>
     <string name="error_interrupted">操作已中断</string>
     <string name="float_ball_action_lock_screen">锁屏</string>
     <string name="float_ball_action_screenshot">截图</string>
@@ -1958,7 +2020,7 @@
     <string name="feature_guide_quick_actions_title">快捷栏也要我教吗？</string>
     <string name="feature_guide_quick_actions_body">长按快捷按钮就能添加、移除或拖动排序。把常用操作摆好，下次可别再手忙脚乱啦。</string>
     <string name="feature_guide_crown_title">给你的配置戴个皇冠吧</string>
-    <string name="feature_guide_crown_body">控制布局、快捷操作、触控模式和反馈设置都能存成皇冠配置。一键整套切换，这下杂鱼也不会弄乱啦。</string>
+    <string name="feature_guide_crown_body">控制布局、快捷操作、触控模式和振动反馈设置都能存成皇冠配置。一键整套切换，这下杂鱼也不会弄乱啦。</string>
     <string name="feature_guide_next">再教我一下</string>
     <string name="feature_guide_done">这次记住啦</string>
     <string name="feature_guide_skip">才不要看</string>
@@ -2016,6 +2078,11 @@
     <string name="config_sync_action_enable">启用同步</string>
     <string name="title_force_mtk_max_operating_rate">强制联发科解码器最高运行速率（实验性）</string>
     <string name="summary_force_mtk_max_operating_rate">仅用于联发科解码器的兼容性选项。在部分设备上可能降低延迟，也可能在另一些设备上造成严重延迟；除非在排查已知联发科解码问题，否则请保持关闭。</string>
+    <string name="title_hevc_low_latency_mode">HEVC 低延迟解码</string>
+    <string name="summary_hevc_low_latency_mode">自动：对 Amlogic HEVC 解码器使用兼容配置；开启：恢复低延迟选项；关闭：对所有 HEVC 和杜比视界串流使用兼容配置。兼容配置可能增加解码延迟。</string>
+    <string name="hevc_low_latency_auto">自动</string>
+    <string name="hevc_low_latency_on">开启</string>
+    <string name="hevc_low_latency_off">关闭</string>
     <string name="position_top_left">左上</string>
     <string name="position_top_center">顶部居中</string>
     <string name="position_top_right">右上</string>
@@ -2074,4 +2141,33 @@
     <string name="summary_seekbar_bitrate_baseline">智能码率从此数值开始，并围绕它动态调整；最低和最高范围由所选智能码率模式决定。</string>
     <string name="summary_checkbox_enable_audiofx_passthrough">启用音频直通时不可用，因为直通会绕过系统音频效果。</string>
     <string name="summary_checkbox_enable_spatializer_passthrough">启用音频直通时不可用，因为直通会绕过 Android 空间音频。</string>
+    <string name="title_ac3_iec61937">AC3 IEC61937 兼容输出</string>
+    <string name="summary_ac3_iec61937">将 48 kHz AC3 封装输出，适用于原始直通被转成 PCM 的设备。需要 Android 7+，并开启音频直通、选择 AC3；其他编码不变。修改后请彻底重启客户端。关闭可恢复原始 AC3。</string>
+    <string name="stick_calibration_title">摇杆中心校准</string>
+    <string name="stick_calibration_summary">将摇杆当前位置设为此控制器的中立位置</string>
+
+    <string name="osc_layout_title">虚拟手柄布局</string>
+    <string name="theme_appearance">明暗模式</string>
+    <string name="theme_accent_source">强调色来源</string>
+    <string name="theme_accent_pink">品牌粉</string>
+    <string name="theme_accent_background">跟随首页背景</string>
+    <string name="theme_summary">%1$s · %2$s</string>
+    <string name="title_experimental_haptic_protocols">允许实验性触觉协议</string>
+    <string name="summary_experimental_haptic_protocols">自动识别手柄。允许尝试已识别但尚未验证的波形协议；未知协议继续使用普通振动。更改后重新串流。</string>
+    <string name="waveform_status_ready">波形通道已就绪，播放仍需触觉内容。</string>
+    <string name="waveform_status_validation">已识别候选波形协议，尚待验证；当前保留普通振动。</string>
+    <string name="waveform_status_permission">波形输出需要 USB 授权，普通振动仍可使用。</string>
+    <string name="waveform_status_association">等待唯一玩家关联。请按下手柄按键；无法区分的同款设备保留普通振动。</string>
+    <string name="waveform_status_initializing">正在建立波形通道…</string>
+    <string name="waveform_status_busy">波形通道被占用，当前保留普通振动。</string>
+    <string name="waveform_status_failed">波形输出失败，已回退普通振动；重新连接可重试。</string>
+    <string name="waveform_status_disconnected">手柄已断开，当前保留普通振动。</string>
+    <string name="waveform_experimental">实验性</string>
+    <string name="waveform_player">玩家 %1$d</string>
+    <string name="waveform_test_channels">测试左右触觉</string>
+    <string name="waveform_card_title">波形触觉</string>
+    <string name="waveform_test_cancel">停止触觉测试</string>
+    <string name="title_host_gamepad_selection">主机虚拟手柄</string>
+    <string name="summary_host_gamepad_selection">选择向 Sunshine 请求的手柄类型，对所有玩家生效。自动模式会为已识别的波形手柄或屏幕触摸板请求 DS5。更改后重新串流。</string>
+    <string-array name="host_gamepad_selection_names"><item>自动</item><item>遵循主机设置</item><item>Xbox 360</item><item>DualShock 4</item><item>DualSense</item></string-array>
 </resources>

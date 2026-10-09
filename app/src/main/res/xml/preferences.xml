@@ -113,6 +113,13 @@
             android:title="@string/title_force_mtk_max_operating_rate"
             android:summary="@string/summary_force_mtk_max_operating_rate"
             android:defaultValue="false" />
+        <ListPreference
+            android:key="list_hevc_low_latency_mode"
+            android:title="@string/title_hevc_low_latency_mode"
+            android:summary="@string/summary_hevc_low_latency_mode"
+            android:entries="@array/hevc_low_latency_mode_names"
+            android:entryValues="@array/hevc_low_latency_mode_values"
+            android:defaultValue="auto" />
     </PreferenceCategory>
     <!-- Runtime gating is enforced again in Game before capture starts. -->
     <PreferenceCategory android:title="@string/category_framegen_settings"
@@ -398,6 +405,11 @@
             android:entryValues="@array/language_values"
             android:summary="@string/summary_language_list"
             android:defaultValue="default" />
+        <CheckBoxPreference
+            android:key="checkbox_disable_warnings"
+            android:title="@string/title_checkbox_disable_warnings"
+            android:summary="@string/summary_checkbox_disable_warnings"
+            android:defaultValue="false" />
         <com.limelight.preferences.SmallIconCheckboxPreference
             android:key="checkbox_small_icon_mode"
             android:title="@string/title_checkbox_small_icon_mode"
@@ -484,11 +496,6 @@
             android:summary="@string/summary_enable_analytics"
             android:defaultValue="true" />
         <CheckBoxPreference
-            android:key="checkbox_disable_warnings"
-            android:title="@string/title_checkbox_disable_warnings"
-            android:summary="@string/summary_checkbox_disable_warnings"
-            android:defaultValue="false" />
-        <CheckBoxPreference
             android:key="checkbox_enable_perf_overlay"
             android:title="@string/title_enable_perf_overlay"
             android:summary="@string/summary_enable_perf_overlay"
@@ -574,6 +581,12 @@
             android:entries="@array/audio_passthrough_buffer_names"
             android:entryValues="@array/audio_passthrough_buffer_values"
             android:defaultValue="normal" />
+        <CheckBoxPreference
+            android:key="checkbox_ac3_iec61937"
+            android:dependency="checkbox_enable_audio_passthrough"
+            android:title="@string/title_ac3_iec61937"
+            android:summary="@string/summary_ac3_iec61937"
+            android:defaultValue="false" />
         <!-- 以下为原“音频振动”分类合并进来的项目 -->
         <CheckBoxPreference
             android:key="checkbox_audio_vibration"
@@ -615,6 +628,14 @@
             android:title="@string/title_checkbox_enable_mic"
             android:summary="@string/summary_checkbox_enable_mic"
             android:defaultValue="false" />
+        <ListPreference
+            android:key="list_mic_initial_state"
+            android:dependency="checkbox_enable_mic"
+            android:title="@string/title_list_mic_initial_state"
+            android:summary="@string/summary_list_mic_initial_state"
+            android:entries="@array/mic_initial_state_entries"
+            android:entryValues="@array/mic_initial_state_values"
+            android:defaultValue="off" />
         <ListPreference
             android:key="list_mic_menu_action_mode"
             android:dependency="checkbox_enable_mic"
@@ -727,13 +748,27 @@
             android:key="controller_diagnostic"
             android:title="@string/title_controller_diagnostic"
             android:summary="@string/summary_controller_diagnostic" />
+        <Preference
+            android:key="controller_mouse_settings"
+            android:title="@string/title_controller_mouse_settings"
+            android:summary="@string/summary_controller_mouse_settings" />
         <com.limelight.preferences.SeekBarPreference
             android:key="seekbar_deadzone"
             android:defaultValue="7"
             android:max="20"
+            seekbar:min="0"
             android:summary="@string/summary_seekbar_deadzone"
             android:text="@string/suffix_seekbar_deadzone"
             android:title="@string/title_seekbar_deadzone"/>
+        <Preference
+            android:key="stick_calibration"
+            android:title="@string/stick_calibration_title"
+            android:summary="@string/stick_calibration_summary" />
+        <CheckBoxPreference
+            android:key="checkbox_combine_joycons"
+            android:title="@string/title_combine_joycons"
+            android:summary="@string/summary_combine_joycons"
+            android:defaultValue="true" />
         <CheckBoxPreference
             android:key="checkbox_multi_controller"
             android:title="@string/title_checkbox_multi_controller"
@@ -749,6 +784,18 @@
             android:title="@string/title_checkbox_xb1_driver"
             android:summary="@string/summary_checkbox_xb1_driver"
             android:defaultValue="true" />
+        <ListPreference
+            android:key="list_host_gamepad_selection"
+            android:title="@string/title_host_gamepad_selection"
+            android:summary="@string/summary_host_gamepad_selection"
+            android:entries="@array/host_gamepad_selection_names"
+            android:entryValues="@array/host_gamepad_selection_values"
+            android:defaultValue="automatic" />
+        <SwitchPreferenceCompat
+            android:key="checkbox_experimental_haptic_protocols"
+            android:title="@string/title_experimental_haptic_protocols"
+            android:summary="@string/summary_experimental_haptic_protocols"
+            android:defaultValue="false" />
         <CheckBoxPreference
             android:key="checkbox_usb_bind_all"
             android:dependency="checkbox_usb_driver"
@@ -773,13 +820,6 @@
             android:title="@string/title_dualsense_wireless_bridge"
             android:summary="@string/summary_dualsense_wireless_bridge"
             android:defaultValue="false" />
-        <ListPreference
-            android:key="analog_scrolling"
-            android:title="@string/title_analog_scrolling"
-            android:summary="@string/summary_analog_scrolling"
-            android:entries="@array/analog_scrolling_names"
-            android:entryValues="@array/analog_scrolling_values"
-            android:defaultValue="right" />
         <ListPreference
             android:key="list_game_rumble_mode"
             android:title="@string/title_list_game_rumble_mode"
@@ -833,6 +873,11 @@
             android:key="checkbox_touchscreen_trackpad"
             android:title="@string/title_checkbox_touchscreen_trackpad"
             android:summary="@string/summary_checkbox_touchscreen_trackpad"
+            android:defaultValue="true" />
+        <CheckBoxPreference
+            android:key="checkbox_touch_keyboard_auto_invoke"
+            android:title="@string/title_checkbox_touch_keyboard_auto_invoke"
+            android:summary="@string/summary_checkbox_touch_keyboard_auto_invoke"
             android:defaultValue="true" />
         <CheckBoxPreference
             android:key="pref_enable_double_click_drag"
@@ -975,6 +1020,14 @@
             android:key="checkbox_show_onscreen_controls"
             android:summary="@string/summary_checkbox_show_onscreen_controls"
             android:title="@string/title_checkbox_show_onscreen_controls" />
+        <ListPreference
+            android:key="list_osc_layout"
+            android:defaultValue="xbox"
+            android:dependency="checkbox_show_onscreen_controls"
+            android:title="@string/osc_layout_title"
+            android:summary="%s"
+            android:entries="@array/osc_layout_names"
+            android:entryValues="@array/osc_layout_values" />
         <CheckBoxPreference
             android:defaultValue="false"
             android:dependency="checkbox_show_onscreen_controls"
@@ -1080,6 +1133,10 @@
         <Preference
             android:key="about_us"
             android:title="@string/title_about_us" />
+        <Preference
+            android:key="open_source_notices"
+            android:title="@string/open_source_title"
+            android:summary="@string/open_source_intro" />
         <com.limelight.preferences.WebLauncherPreference
             android:title="@string/title_moonlight_vplus_pc_download"
             url="https://github.com/qiin2333/moonlight-qt"/>

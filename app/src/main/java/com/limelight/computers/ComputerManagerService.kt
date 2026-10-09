@@ -27,6 +27,7 @@ import com.limelight.nvstream.mdns.MdnsComputer
 import com.limelight.nvstream.mdns.MdnsDiscoveryListener
 import com.limelight.preferences.PreferenceConfiguration
 import com.limelight.utils.CacheHelper
+import com.limelight.utils.HostCacheKey
 import com.limelight.utils.NetHelper
 import com.limelight.utils.ServerHelper
 
@@ -110,6 +111,14 @@ class ComputerManagerService : Service() {
                 val privateBinder = binder as DiscoveryService.DiscoveryBinder
                 privateBinder.setListener(createDiscoveryListener())
                 discoveryBinder = privateBinder
+                // startPollingInternal() 在 DiscoveryService 连接完成前运行时（首次冷启动的常态，
+                // PcView 为加速首帧不再等 waitForReady），那里的 discoveryBinder?.startDiscovery()
+                // 会静默跳过。binder 到达时轮询已在进行，就必须在这里补上，否则整个会话
+                // 都不会触发 mDNS 自动发现（onResume 的 startPolling 因 polling 已激活而早退）。
+                if (pollingActive) {
+                    LimeLog.info("DiscoveryService connected after polling active; starting deferred discovery")
+                    privateBinder.startDiscovery(MDNS_QUERY_PERIOD_MS)
+                }
                 (this as Object).notifyAll()
             }
         }
@@ -605,9 +614,11 @@ class ComputerManagerService : Service() {
             recentPollResults.remove(key)
             activePollFlights.remove(key)
         }
-        uuid?.let {
-            CacheHelper.deleteCacheFile(cacheDir, "applist", it)
-            sendAppListWidgetRefresh(it)
+        uuid?.let { rawUuid ->
+            HostCacheKey.fromUuid(rawUuid)?.let { cacheKey ->
+                CacheHelper.deleteCacheFile(cacheDir, "applist", cacheKey)
+            }
+            sendAppListWidgetRefresh(rawUuid)
         }
 
         if (getLocalDatabaseReference()) {
@@ -637,7 +648,7 @@ class ComputerManagerService : Service() {
                     markComputerVerifiedPaired(computer, polled)
                     PairStateVerificationResult.VERIFIED_PAIRED
                 }
-                polled.pairState == PairingManager.PairState.NOT_PAIRED -> {
+                PairStateTrust.isTrustedNotPaired(polled) -> {
                     markComputerNotPaired(computer, source)
                     PairStateVerificationResult.NOT_PAIRED
                 }
@@ -647,13 +658,8 @@ class ComputerManagerService : Service() {
                 }
             }
         } catch (e: HostHttpResponseException) {
-            if (e.getErrorCode() == 401) {
-                markComputerNotPaired(computer, source)
-                PairStateVerificationResult.NOT_PAIRED
-            } else {
-                LimeLog.warning("$source pair-state verification failed for ${computer.name}: ${e.message}")
-                PairStateVerificationResult.UNKNOWN
-            }
+            LimeLog.warning("$source pair-state verification failed for ${computer.name}: ${e.message}")
+            PairStateVerificationResult.UNKNOWN
         } catch (e: InterruptedException) {
             Thread.currentThread().interrupt()
             LimeLog.warning("$source pair-state verification interrupted for ${computer.name}")
@@ -694,6 +700,7 @@ class ComputerManagerService : Service() {
         computer.serverCert = null
         computer.rawAppList = null
         computer.serverInfoTrustedByCert = false
+        computer.pairStateTrusted = false
     }
 
     private fun sendAppListWidgetRefresh(computerUuid: String) {
@@ -1244,12 +1251,17 @@ class ComputerManagerService : Service() {
                             if (appList.isNotEmpty() &&
                                 (list.isNotEmpty() || emptyAppListResponses >= EMPTY_LIST_THRESHOLD)
                             ) {
-                                try {
-                                    CacheHelper.openCacheFileForOutput(cacheDir, "applist", computer.uuid!!).use { cacheOut ->
-                                        CacheHelper.writeStringToOutputStream(cacheOut, appList)
+                                val cacheKey = HostCacheKey.fromUuid(computer.uuid)
+                                if (cacheKey != null) {
+                                    try {
+                                        CacheHelper.openCacheFileForOutput(cacheDir, "applist", cacheKey).use { cacheOut ->
+                                            CacheHelper.writeStringToOutputStream(cacheOut, appList)
+                                        }
+                                    } catch (e: IOException) {
+                                        e.printStackTrace()
                                     }
-                                } catch (e: IOException) {
-                                    e.printStackTrace()
+                                } else {
+                                    LimeLog.warning("Skipping app list cache for host without an identifier")
                                 }
 
                                 sendAppListWidgetRefresh(computer.uuid!!)

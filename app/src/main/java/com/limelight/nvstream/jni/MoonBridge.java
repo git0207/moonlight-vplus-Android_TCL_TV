@@ -2,6 +2,7 @@ package com.limelight.nvstream.jni;
 
 import com.limelight.nvstream.Ds5HapticsPcmFrame;
 import com.limelight.nvstream.NvConnectionListener;
+import com.limelight.nvstream.RemoteTextContext;
 import com.limelight.nvstream.av.audio.AudioRenderer;
 import com.limelight.nvstream.av.video.VideoDecoderRenderer;
 
@@ -217,7 +218,7 @@ public class MoonBridge {
 
     private static AudioRenderer audioRenderer;
     private static VideoDecoderRenderer videoRenderer;
-    private static NvConnectionListener connectionListener;
+    private static volatile NvConnectionListener connectionListener;
 
     static {
         System.loadLibrary("moonlight-core");
@@ -487,6 +488,17 @@ public class MoonBridge {
         }
     }
 
+    public static void bridgeClRemoteTextContext(int[] values, long activationId, long inputToken) {
+        NvConnectionListener listener = connectionListener;
+        if (listener == null || values == null || values.length != 16) return;
+        listener.onRemoteTextContext(new RemoteTextContext(
+                values[0], values[1], activationId, inputToken,
+                values[2], values[3], values[4], values[5],
+                values[6], values[7], values[8], values[9],
+                values[10], values[11], values[12], values[13],
+                values[14], values[15]));
+    }
+
     /**
      * Encode a v1 clipboard frame and send it to the host. Returns 0 on success;
      * negative on failure (-1 invalid args, -2 unsupported by host, -3 transport).
@@ -518,6 +530,12 @@ public class MoonBridge {
         MoonBridge.connectionListener = connectionListener;
     }
 
+    public static synchronized void detachConnectionListener(NvConnectionListener listener) {
+        if (MoonBridge.connectionListener == listener) {
+            MoonBridge.connectionListener = null;
+        }
+    }
+
     public static void cleanupBridge() {
         MoonBridge.videoRenderer = null;
         MoonBridge.audioRenderer = null;
@@ -535,7 +553,7 @@ public class MoonBridge {
                                               int videoCapabilities,
                                               int colorSpace, int colorRange, int hdrMode,
                                               boolean enableMic, boolean controlOnly,
-                                              int audioCodec, int audioBitrate);
+                                              int audioCodec, int audioBitrate, boolean authoredPcmHaptics);
 
     // Sunshine dynamic HDR negotiation result. Valid after the connection
     // callback reports the session is established (RTSP handshake complete).
@@ -622,6 +640,9 @@ public class MoonBridge {
 
     // The RTT is in the top 32 bits, and the RTT variance is in the bottom 32 bits
     public static native long getEstimatedRttInfo();
+
+    /** Returns wire-level bytes received by the active video RTP stream. */
+    public static native long getRtpVideoBytesReceived();
 
     public static native String getLaunchUrlQueryParameters();
 

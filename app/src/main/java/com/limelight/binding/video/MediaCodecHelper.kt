@@ -277,12 +277,21 @@ object MediaCodecHelper {
         }
     }
 
+    private fun isGenericDolbyVisionDecoder(decoderName: String): Boolean =
+        Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
+            decoderName.startsWith("c2.dolby.vision", ignoreCase = true)
+
     private fun isQualcommDecoder(decoderName: String): Boolean =
         isDecoderInList(qualcommDecoderPrefixes, decoderName) ||
-            (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
+            (isGenericDolbyVisionDecoder(decoderName) &&
                 (Build.SOC_MANUFACTURER.equals("Qualcomm", ignoreCase = true) ||
-                    Build.SOC_MANUFACTURER.equals("QTI", ignoreCase = true)) &&
-                decoderName.startsWith("c2.dolby.vision", ignoreCase = true))
+                    Build.SOC_MANUFACTURER.equals("QTI", ignoreCase = true)))
+
+    private fun isMediaTekDecoder(decoderName: String): Boolean =
+        isDecoderInList(mtkDecoderPrefixes, decoderName) ||
+            (isGenericDolbyVisionDecoder(decoderName) &&
+                (Build.SOC_MANUFACTURER.equals("MediaTek", ignoreCase = true) ||
+                    Build.SOC_MANUFACTURER.equals("MTK", ignoreCase = true)))
 
     // ==================== Low Latency Capability Probing ====================
 
@@ -505,11 +514,15 @@ object MediaCodecHelper {
         decoderInfo: MediaCodecInfo,
         tryNumber: Int,
         allowMtkMaxOperatingRate: Boolean,
+        mimeType: String?,
+        hevcLowLatencyMode: Int,
     ): Boolean = setDecoderLowLatencyOptions(
         videoFormat,
         decoderInfo,
         tryNumber,
         allowMtkMaxOperatingRate,
+        mimeType,
+        hevcLowLatencyMode,
         hdr10PlusModeSelected = false,
     )
 
@@ -519,8 +532,25 @@ object MediaCodecHelper {
         decoderInfo: MediaCodecInfo,
         tryNumber: Int,
         allowMtkMaxOperatingRate: Boolean,
+        mimeType: String?,
+        hevcLowLatencyMode: Int,
         hdr10PlusModeSelected: Boolean,
     ): Boolean {
+        if (HevcLowLatencyPolicy.shouldSkipLowLatencyOptions(mimeType, decoderInfo.name, hevcLowLatencyMode)) {
+            // Realtime scheduling is separate from low-latency buffering. If the
+            // priority hint is rejected, the caller retries with a fresh bare format.
+            var priorityRequested = false
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M && tryNumber == 0) {
+                videoFormat.setInteger(MediaFormat.KEY_PRIORITY, 0)
+                priorityRequested = true
+            }
+            LimeLog.info(
+                "Skipping low-latency decoder options for $mimeType on ${decoderInfo.name} " +
+                    "(mode=$hevcLowLatencyMode, realtimePriority=$priorityRequested)"
+            )
+            return priorityRequested
+        }
+
         // Options are tried in order of most to least risky. The decoder will use
         // the first MediaFormat that doesn't fail in configure().
         var setNewOption = false
@@ -571,7 +601,7 @@ object MediaCodecHelper {
                     )
                     setNewOption = true
                 }
-                isDecoderInList(mtkDecoderPrefixes, decoderName) -> if (tryNumber < 4) {
+                isMediaTekDecoder(decoderName) -> if (tryNumber < 4) {
                     applyMtkVendorParams(videoFormat, tryNumber, allowMtkMaxOperatingRate)
                     setNewOption = true
                 }

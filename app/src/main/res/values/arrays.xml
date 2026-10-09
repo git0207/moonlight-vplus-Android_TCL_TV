@@ -228,6 +228,17 @@
         <item>precise-sync</item>
     </string-array>
 
+    <string-array name="hevc_low_latency_mode_names">
+        <item>@string/hevc_low_latency_auto</item>
+        <item>@string/hevc_low_latency_on</item>
+        <item>@string/hevc_low_latency_off</item>
+    </string-array>
+    <string-array name="hevc_low_latency_mode_values" translatable="false">
+        <item>auto</item>
+        <item>on</item>
+        <item>off</item>
+    </string-array>
+
     <string-array name="analog_scrolling_names">
         <item>@string/analogscroll_none</item>
         <item>@string/analogscroll_right</item>
@@ -402,6 +413,16 @@
     <string-array name="mic_menu_action_mode_values" translatable="false">
         <item>show_button</item>
         <item>toggle_microphone</item>
+    </string-array>
+    <string-array name="mic_initial_state_entries">
+        <item>@string/mic_initial_state_off</item>
+        <item>@string/mic_initial_state_on</item>
+        <item>@string/mic_initial_state_follow_last</item>
+    </string-array>
+    <string-array name="mic_initial_state_values" translatable="false">
+        <item>off</item>
+        <item>on</item>
+        <item>follow_last</item>
     </string-array>
     <string-array name="mic_button_position_entries">
         <item>@string/mic_button_position_top_left</item>

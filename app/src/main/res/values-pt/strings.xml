@@ -303,15 +303,9 @@
     <string name="title_native_fps_dialog">Aviso de FPS nativo</string>
     <string name="title_custom_resolutions">Resoluções personalizadas</string>
     <string name="summary_custom_resolutions">Crie suas próprias resoluções personalizadas</string>
-    <string name="custom_resolution_input_title">Inserir resolução personalizada</string>
-    <string name="width_label">Largura:</string>
-    <string name="height_label">Altura:</string>
     <string name="width_hint">ex: 1920</string>
     <string name="height_hint">ex: 1080</string>
-    <string name="add_resolution">Adicionar resolução</string>
-    <string name="invalid_resolution_format">Formato de resolução inválido, use o formato largura x altura</string>
     <string name="resolution_already_exists">Esta resolução já existe</string>
-    <string name="resolution_added_successfully">Resolução adicionada com sucesso</string>
     <string name="fps_144">144 FPS</string>
     <string name="fps_165">165 FPS</string>
     
@@ -320,8 +314,13 @@
     <string name="summary_checkbox_enable_spatializer">Ativa experiência de áudio 3D imersiva usando o espacializador do Android. Requer Android 13+ e dispositivo de saída de áudio compatível.</string>
     <string name="title_checkbox_control_only">Modo somente controle</string>
     <string name="summary_checkbox_control_only">Estabelecer apenas conexão de controle sem streams de vídeo e áudio. Útil para controle de entrada remoto apenas.</string>
-    <string name="title_checkbox_enable_mic">Ativar redirecionamento de microfone</string>
-    <string name="summary_checkbox_enable_mic">Redirecionar o microfone do dispositivo para o computador host para chat de voz e comunicação.</string>
+    <string name="title_checkbox_enable_mic">Ativar microfone</string>
+    <string name="summary_checkbox_enable_mic">Enviar o áudio do microfone deste dispositivo para o host. Requer o Foundation Sunshine 2025.0720 ou posterior.</string>
+    <string name="title_list_mic_initial_state">Estado inicial do microfone</string>
+    <string name="summary_list_mic_initial_state">Escolha o estado do microfone ao iniciar cada transmissão.</string>
+    <string name="mic_initial_state_off">Desligado</string>
+    <string name="mic_initial_state_on">Ligado</string>
+    <string name="mic_initial_state_follow_last">Seguir o último estado</string>
     <string name="title_seekbar_mic_bitrate">Taxa de bits do microfone</string>
     <string name="summary_seekbar_mic_bitrate">Ajustar a qualidade de áudio do redirecionamento de microfone.</string>
     <string name="suffix_seekbar_mic_bitrate_kbps">kbps</string>
@@ -389,8 +388,8 @@
     
     <!-- Host settings -->
     <string name="title_screen_combination_mode">Definições de combinação de ecrãs</string>
-    <string name="summary_screen_combination_mode">Controlo de ecrãs do Sunshine Foundation</string>
-    <string name="screen_combination_mode_dialog_subtitle">Aplica-se ao controlo de ecrãs do Sunshine Foundation</string>
+    <string name="summary_screen_combination_mode">Controlo de ecrãs do Foundation Sunshine</string>
+    <string name="screen_combination_mode_dialog_subtitle">Aplica-se ao controlo de ecrãs do Foundation Sunshine</string>
     <string name="screen_mode_host_default">Seguir anfitrião</string>
     <string name="screen_mode_no_operation">Modo sem operação</string>
     <string name="screen_mode_auto_activate">Modo de ativação</string>
@@ -460,7 +459,7 @@
     <!-- Crown features -->
     <string name="category_crown_features">Área de recursos Crown</string>
     <string name="title_crown_super_features">Super recursos Crown</string>
-    <string name="summary_crown_super_features">Botões personalizados e configurações durante streaming, salvos em configurações personalizadas para troca rápida</string>
+    <string name="summary_crown_super_features">Uma solução de botões virtuais na tela. Alterne os botões na tela, as ações rápidas, o modo de toque e as configurações de vibração como perfis nomeados.</string>
     <string name="title_export_super_config">Exportar configuração</string>
     <string name="summary_export_super_config">Exportar arquivo de configuração de botões personalizados e configurações de streaming</string>
     <string name="title_import_super_config">Importar configuração</string>
@@ -479,8 +478,8 @@
     <string name="toast_elements_hidden">Botão virtual oculto</string>
     <string name="toast_back_key_menu_switch_1">A configuração da função crown foi encerrada</string>
     <string name="toast_back_key_menu_switch_2">Entrou na configuração da função crown</string>
-    <string name="game_menu_edit_mode">Modo de edição do botão Crown</string>
-    <string name="game_menu_configure_settings">Modo de configuração do botão Crown</string>
+    <string name="game_menu_edit_mode">Editar disposição dos botões</string>
+    <string name="game_menu_configure_settings">Alternar configuração</string>
     
     <!-- External display -->
     <string name="title_use_external_display">Usar display externo</string>
