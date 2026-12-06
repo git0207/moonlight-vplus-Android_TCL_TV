@@ -31,6 +31,29 @@ import java.util.concurrent.atomic.AtomicReference
  */
 class ControllerRumbleManager(private val handler: ControllerHandler) {
 
+    val supportsDeviceTick: Boolean by lazy {
+        supportsDeviceDetailTick(handler.deviceVibrator)
+    }
+
+    val deviceTickIntervalMs: Long
+        get() = com.limelight.binding.input.haptics.DeviceDetailProfile.tickIntervalMs(
+            Build.MANUFACTURER, Build.MODEL, Build.VERSION.SDK_INT, Build.DISPLAY)
+
+    private val deviceTick by lazy {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q)
+            VibrationEffect.createPredefined(VibrationEffect.EFFECT_TICK)
+        else null
+    }
+    private val gameVibrationAttributes by lazy {
+        AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_GAME).build()
+    }
+
+    /** Called only on the device coordinator's serial worker, never on the receive/UI thread. */
+    fun playDeviceDetailTick() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q && supportsDeviceTick)
+            deviceTick?.let { handler.deviceVibrator.vibrate(it, gameVibrationAttributes) }
+    }
+
     private data class BaseRumble(val lowFrequency: Short, val highFrequency: Short)
     private data class TriggerRumble(val left: Short, val right: Short)
     private data class AdaptiveTriggers(
@@ -358,6 +381,7 @@ class ControllerRumbleManager(private val handler: ControllerHandler) {
 
         for (i in 0 until handler.inputDeviceContexts.size()) {
             val deviceContext = handler.inputDeviceContexts.valueAt(i)
+            if (!handler.isContextUsable(deviceContext)) continue
 
             if (handler.prefConfig.multiController && !deviceContext.assignedControllerNumber) {
                 continue
@@ -379,6 +403,7 @@ class ControllerRumbleManager(private val handler: ControllerHandler) {
         }
 
         for (deviceContext in handler.driverControllerContexts.values) {
+            if (!handler.isContextUsable(deviceContext)) continue
 
             if (handler.prefConfig.multiController && !deviceContext.assignedControllerNumber) {
                 continue
@@ -441,6 +466,7 @@ class ControllerRumbleManager(private val handler: ControllerHandler) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             for (i in 0 until handler.inputDeviceContexts.size()) {
                 val deviceContext = handler.inputDeviceContexts.valueAt(i)
+                if (!handler.isContextUsable(deviceContext)) continue
 
                 if (handler.prefConfig.multiController && !deviceContext.assignedControllerNumber) {
                     continue
@@ -470,6 +496,7 @@ class ControllerRumbleManager(private val handler: ControllerHandler) {
         }
 
         for (deviceContext in handler.driverControllerContexts.values) {
+            if (!handler.isContextUsable(deviceContext)) continue
 
             if (handler.prefConfig.multiController && !deviceContext.assignedControllerNumber) {
                 continue
@@ -507,6 +534,7 @@ class ControllerRumbleManager(private val handler: ControllerHandler) {
         val triggers = AdaptiveTriggers(eventFlags, typeLeft, typeRight, left, right)
         for (i in 0 until handler.inputDeviceContexts.size()) {
             val deviceContext = handler.inputDeviceContexts.valueAt(i)
+            if (!handler.isContextUsable(deviceContext)) continue
             if (handler.prefConfig.multiController && !deviceContext.assignedControllerNumber) {
                 continue
             }
@@ -527,6 +555,7 @@ class ControllerRumbleManager(private val handler: ControllerHandler) {
             }
         }
         for (deviceContext in handler.driverControllerContexts.values) {
+            if (!handler.isContextUsable(deviceContext)) continue
             if (handler.prefConfig.multiController && !deviceContext.assignedControllerNumber) {
                 continue
             }
@@ -556,6 +585,7 @@ class ControllerRumbleManager(private val handler: ControllerHandler) {
         }
 
         for (deviceContext in handler.driverControllerContexts.values) {
+            if (!handler.isContextUsable(deviceContext)) continue
             if (handler.prefConfig.multiController && !deviceContext.assignedControllerNumber) {
                 continue
             }
@@ -564,7 +594,7 @@ class ControllerRumbleManager(private val handler: ControllerHandler) {
                     // Post to the background thread: USB transfers can block and this
                     // arrives on the common-c callback thread.
                     handler.backgroundThreadHandler.post {
-                        device.setControllerLED(r, g, b)
+                        if (handler.isContextUsable(deviceContext)) device.setControllerLED(r, g, b)
                     }
                 }
             }
@@ -573,6 +603,7 @@ class ControllerRumbleManager(private val handler: ControllerHandler) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             for (i in 0 until handler.inputDeviceContexts.size()) {
                 val deviceContext = handler.inputDeviceContexts.valueAt(i)
+                if (!handler.isContextUsable(deviceContext)) continue
 
                 if (deviceContext.controllerNumber == controllerNumber &&
                     deviceContext.directDualSenseBluetoothOutput?.updateLightbar(r, g, b) == true
@@ -582,28 +613,58 @@ class ControllerRumbleManager(private val handler: ControllerHandler) {
 
                 // Ignore input devices without an RGB LED
                 if (deviceContext.controllerNumber == controllerNumber && deviceContext.hasRgbLed) {
-                    // Create a new light session if one doesn't already exist
-                    if (deviceContext.lightsSession == null) {
-                        deviceContext.lightsSession = deviceContext.inputDevice!!.lightsManager.openSession()
-                    }
+                    // The lock keeps this open/request from interleaving with the main
+                    // thread transferring the session in migrateContext() or closing it
+                    // in destroy(). updateLightbar() above stays outside: it's a blocking
+                    // BT/USB write that must not stall the main thread behind this lock.
+                    synchronized(handler.lightsSessionLock) {
+                        // This context was read from the map before the lock was taken,
+                        // so re-validate it: the main thread may have migrated it
+                        // (onInputDeviceChanged), removed it (onInputDeviceRemoved),
+                        // or torn the handler down while we waited. Opening a session on
+                        // a stale context would leak it with nothing left to close it.
+                        if (!handler.isContextUsable(deviceContext) ||
+                            handler.inputDeviceContexts.get(deviceContext.id) !== deviceContext
+                        ) {
+                            return@synchronized
+                        }
+                        try {
+                            // Create a new light session if one doesn't already exist
+                            if (deviceContext.lightsSession == null) {
+                                deviceContext.lightsSession = deviceContext.inputDevice!!.lightsManager.openSession()
+                            }
 
-                    // Convert the RGB components into the integer value that LightState uses
-                    val argbValue = 0xFF000000.toInt() or
-                            ((r.toInt() shl 16) and 0xFF0000) or
-                            ((g.toInt() shl 8) and 0xFF00) or
-                            (b.toInt() and 0xFF)
-                    val lightState = LightState.Builder().setColor(argbValue).build()
+                            // Convert the RGB components into the integer value that LightState uses
+                            val argbValue = 0xFF000000.toInt() or
+                                    ((r.toInt() shl 16) and 0xFF0000) or
+                                    ((g.toInt() shl 8) and 0xFF00) or
+                                    (b.toInt() and 0xFF)
+                            val lightState = LightState.Builder().setColor(argbValue).build()
 
-                    // Set the RGB value for each RGB-controllable LED on the device
-                    val lightsRequestBuilder = LightsRequest.Builder()
-                    for (light in deviceContext.inputDevice!!.lightsManager.lights) {
-                        if (light.hasRgbControl()) {
-                            lightsRequestBuilder.addLight(light, lightState)
+                            // Set the RGB value for each RGB-controllable LED on the device
+                            val lightsRequestBuilder = LightsRequest.Builder()
+                            for (light in deviceContext.inputDevice!!.lightsManager.lights) {
+                                if (light.hasRgbControl()) {
+                                    lightsRequestBuilder.addLight(light, lightState)
+                                }
+                            }
+
+                            // Apply the LED changes
+                            deviceContext.lightsSession!!.requestLights(lightsRequestBuilder.build())
+                        } catch (e: Exception) {
+                            // openSession()/requestLights() are Binder calls into
+                            // system_server, which some OEM ROMs crash server-side during
+                            // device re-enumeration. Drop the session so the next command
+                            // starts over instead of killing the callback thread.
+                            LimeLog.warning("Failed to update RGB LED: $e")
+                            val failedSession = deviceContext.lightsSession
+                            deviceContext.lightsSession = null
+                            try {
+                                failedSession?.close()
+                            } catch (ignored: Exception) {
+                            }
                         }
                     }
-
-                    // Apply the LED changes
-                    deviceContext.lightsSession!!.requestLights(lightsRequestBuilder.build())
                 }
             }
         }
@@ -612,6 +673,7 @@ class ControllerRumbleManager(private val handler: ControllerHandler) {
     // This must not be called on the main thread due to risk of ANRs!
     @TargetApi(31)
     fun sendControllerBatteryPacket(context: InputDeviceContext) {
+        if (!handler.isContextUsable(context)) return
         val currentBatteryStatus: Int
         val currentBatteryCapacity: Float
 
@@ -690,6 +752,12 @@ class ControllerRumbleManager(private val handler: ControllerHandler) {
 
     companion object {
         private const val PWM_PERIOD_MS = 20L
+
+        fun supportsDeviceDetailTick(vibrator: Vibrator): Boolean =
+            Build.VERSION.SDK_INT >= 30 && vibrator.hasVibrator() && try {
+                vibrator.areEffectsSupported(VibrationEffect.EFFECT_TICK).firstOrNull() ==
+                    Vibrator.VIBRATION_EFFECT_SUPPORT_YES
+            } catch (_: RuntimeException) { false }
 
         fun areBatteryCapacitiesEqual(first: Float, second: Float): Boolean {
             // With no NaNs involved, it is a simple equality comparison.

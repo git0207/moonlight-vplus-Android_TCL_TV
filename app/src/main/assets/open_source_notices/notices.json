@@ -16,6 +16,14 @@
     "licenseFile": "asio-LICENSE.txt"
   },
   {
+    "id": "bootstrap-icons",
+    "name": "Bootstrap Icons",
+    "version": "v1.13.2 (xbox icon)",
+    "url": "https://github.com/twbs/icons",
+    "license": "MIT",
+    "licenseFile": "bootstrap-icons-LICENSE.txt"
+  },
+  {
     "id": "dxbc",
     "name": "dxbc",
     "version": "78ab59a8aaeb43cd1b0a5e91ba86722433a10b78",
@@ -46,6 +54,14 @@
     "url": "https://github.com/fmtlib/fmt",
     "license": "MIT",
     "licenseFile": "fmt-LICENSE.txt"
+  },
+  {
+    "id": "granite",
+    "name": "Granite",
+    "version": "1b2d1801d2910fb09ebcded2f0bb3a3a781103b (PyroWave Android runtime)",
+    "url": "https://github.com/Themaister/Granite",
+    "license": "MIT",
+    "licenseFile": "granite-LICENSE.txt"
   },
   {
     "id": "inter",
@@ -82,18 +98,26 @@
   {
     "id": "lsfg-vk-android",
     "name": "lsfg-vk-android",
-    "version": "3e89e5439a98f55d5acb003d20039426ab24e69c",
-    "url": "https://github.com/FrankBarretta/lsfg-vk-android",
+    "version": "d35751e42ca44e11c46c7c33243faf7f88087081",
+    "url": "https://github.com/AlkaidLab/lsfg-vk-android-legacy",
     "license": "MIT",
     "licenseFile": "lsfg-vk-android-LICENSE.txt"
   },
   {
     "id": "lsfg-vk-framegen",
     "name": "lsfg-vk-framegen",
-    "version": "bundled in lsfg-vk-android 3e89e543",
-    "url": "https://github.com/FrankBarretta/lsfg-vk-android/tree/3e89e5439a98f55d5acb003d20039426ab24e69c/framegen",
+    "version": "bundled in lsfg-vk-android-legacy d35751e4",
+    "url": "https://github.com/AlkaidLab/lsfg-vk-android-legacy/tree/d35751e42ca44e11c46c7c33243faf7f88087081/framegen",
     "license": "MIT",
     "licenseFile": "lsfg-vk-framegen-LICENSE.txt"
+  },
+  {
+    "id": "lucide-icons",
+    "name": "Lucide Icons",
+    "version": "git-branch vector snapshot",
+    "url": "https://github.com/lucide-icons/lucide",
+    "license": "ISC",
+    "licenseFile": "lucide-icons-LICENSE.txt"
   },
   {
     "id": "audio-haptics",
@@ -144,6 +168,22 @@
     "licenseFile": "pe-parse-LICENSE.txt"
   },
   {
+    "id": "phosphor-icons",
+    "name": "Phosphor Icons",
+    "version": "2b75f3ad12b420c9504ef05df8d2564a28f8500e (regular icons snapshot)",
+    "url": "https://github.com/phosphor-icons/core",
+    "license": "MIT",
+    "licenseFile": "phosphor-icons-LICENSE.txt"
+  },
+  {
+    "id": "pyrowave",
+    "name": "PyroWave",
+    "version": "43c8316c31f9bbe4b26822e70ff73254ebba7fcc",
+    "url": "https://github.com/AlkaidLab/pyrowave",
+    "license": "MIT AND GPL-3.0-only",
+    "licenseFile": "pyrowave-LICENSE.txt"
+  },
+  {
     "id": "spdlog",
     "name": "spdlog",
     "version": "1.15.3",
@@ -167,6 +207,14 @@
     "license": "LGPL-3.0-only",
     "licenseFile": "usbipdcpp-NOTICES.txt",
     "credit": "This product uses usbipdcpp (https://github.com/yunsmall/usbipdcpp), licensed under LGPLv3."
+  },
+  {
+    "id": "vulkan-headers",
+    "name": "Vulkan-Headers",
+    "version": "6802bb4733b63ed5efd3adb308a6c885ef180ea1",
+    "url": "https://github.com/KhronosGroup/Vulkan-Headers",
+    "license": "Apache-2.0 OR MIT",
+    "licenseFile": "vulkan-headers-LICENSE.txt"
   },
   {
     "id": "volk",

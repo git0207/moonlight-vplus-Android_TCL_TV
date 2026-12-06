@@ -1249,17 +1249,6 @@
         errorLine1="            android:drawableTint=&quot;@color/appview_text_primary&quot;"
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/res/layout-land/activity_app_view.xml"
-            line="119"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="UnusedAttribute"
-        message="Attribute `drawableTint` is only used in API level 23 and higher (current min is 22)"
-        errorLine1="            android:drawableTint=&quot;@color/appview_text_primary&quot;"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
             file="src/main/res/layout/activity_app_view.xml"
             line="119"
             column="13"/>
@@ -1271,30 +1260,8 @@
         errorLine1="        android:preferKeepClear=&quot;true&quot;"
         errorLine2="        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/res/layout-land/activity_app_view.xml"
-            line="314"
-            column="9"/>
-    </issue>
-
-    <issue
-        id="UnusedAttribute"
-        message="Attribute `preferKeepClear` is only used in API level 33 and higher (current min is 22)"
-        errorLine1="        android:preferKeepClear=&quot;true&quot;"
-        errorLine2="        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
             file="src/main/res/layout/activity_app_view.xml"
             line="314"
-            column="9"/>
-    </issue>
-
-    <issue
-        id="UnusedAttribute"
-        message="Attribute `autoSizeTextType` is only used in API level 26 and higher (current min is 22)"
-        errorLine1="        android:autoSizeTextType=&quot;uniform&quot;"
-        errorLine2="        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/layout-land/activity_app_view.xml"
-            line="316"
             column="9"/>
     </issue>
 
@@ -1315,30 +1282,8 @@
         errorLine1="        android:autoSizeMinTextSize=&quot;14sp&quot;"
         errorLine2="        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/res/layout-land/activity_app_view.xml"
-            line="317"
-            column="9"/>
-    </issue>
-
-    <issue
-        id="UnusedAttribute"
-        message="Attribute `autoSizeMinTextSize` is only used in API level 26 and higher (current min is 22)"
-        errorLine1="        android:autoSizeMinTextSize=&quot;14sp&quot;"
-        errorLine2="        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
             file="src/main/res/layout/activity_app_view.xml"
             line="317"
-            column="9"/>
-    </issue>
-
-    <issue
-        id="UnusedAttribute"
-        message="Attribute `autoSizeMaxTextSize` is only used in API level 26 and higher (current min is 22)"
-        errorLine1="        android:autoSizeMaxTextSize=&quot;28sp&quot;"
-        errorLine2="        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/layout-land/activity_app_view.xml"
-            line="318"
             column="9"/>
     </issue>
 
@@ -1359,17 +1304,6 @@
         errorLine1="        android:autoSizeStepGranularity=&quot;1sp&quot;"
         errorLine2="        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/res/layout-land/activity_app_view.xml"
-            line="319"
-            column="9"/>
-    </issue>
-
-    <issue
-        id="UnusedAttribute"
-        message="Attribute `autoSizeStepGranularity` is only used in API level 26 and higher (current min is 22)"
-        errorLine1="        android:autoSizeStepGranularity=&quot;1sp&quot;"
-        errorLine2="        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
             file="src/main/res/layout/activity_app_view.xml"
             line="319"
             column="9"/>
@@ -1381,30 +1315,8 @@
         errorLine1="        android:breakStrategy=&quot;balanced&quot;"
         errorLine2="        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/res/layout-land/activity_app_view.xml"
-            line="330"
-            column="9"/>
-    </issue>
-
-    <issue
-        id="UnusedAttribute"
-        message="Attribute `breakStrategy` is only used in API level 23 and higher (current min is 22)"
-        errorLine1="        android:breakStrategy=&quot;balanced&quot;"
-        errorLine2="        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
             file="src/main/res/layout/activity_app_view.xml"
             line="330"
-            column="9"/>
-    </issue>
-
-    <issue
-        id="UnusedAttribute"
-        message="Attribute `hyphenationFrequency` is only used in API level 23 and higher (current min is 22)"
-        errorLine1="        android:hyphenationFrequency=&quot;normal&quot;"
-        errorLine2="        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/layout-land/activity_app_view.xml"
-            line="331"
             column="9"/>
     </issue>
 
@@ -3081,17 +2993,6 @@
     </issue>
 
     <issue
-        id="VectorRaster"
-        message="Limit vector icons sizes to 200×200 to keep icon drawing fast; see https://developer.android.com/studio/write/vector-asset-studio#when for more"
-        errorLine1="    android:width=&quot;256dp&quot;"
-        errorLine2="                   ~~~~~">
-        <location
-            file="src/main/res/drawable/ic_settings.xml"
-            line="2"
-            column="20"/>
-    </issue>
-
-    <issue
         id="AppCompatCustomView"
         message="This custom view should extend `androidx.appcompat.widget.AppCompatEditText` instead"
         errorLine1="class ElementEditText : EditText {"
@@ -3353,24 +3254,6 @@
             file="src/main/AndroidManifest.xml"
             line="67"
             column="6"/>
-    </issue>
-
-    <issue
-        id="PrivateResource"
-        message="Overriding `@drawable/icon_background` which is marked as private in androidx.core:core-splashscreen:1.0.1. If deliberate, use tools:override=&quot;true&quot;, otherwise pick a different name.">
-        <location
-            file="src/main/res/drawable/icon_background.xml"/>
-    </issue>
-
-    <issue
-        id="PrivateResource"
-        message="The resource `@drawable/icon_background` is marked as private in androidx.core:core-splashscreen:1.0.1"
-        errorLine1="        android:background=&quot;@drawable/icon_background&quot;>"
-        errorLine2="                            ~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/layout/icon_list_item.xml"
-            line="19"
-            column="29"/>
     </issue>
 
     <issue
@@ -4219,17 +4102,6 @@
     <issue
         id="UseAppTint"
         message="Must use `app:tint` instead of `android:tint`"
-        errorLine1="        android:tint=&quot;@color/theme_pink_primary&quot;"
-        errorLine2="        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/layout/address_list_item.xml"
-            line="41"
-            column="9"/>
-    </issue>
-
-    <issue
-        id="UseAppTint"
-        message="Must use `app:tint` instead of `android:tint`"
         errorLine1="                android:tint=&quot;@color/app_dialog_accent_color&quot;"
         errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
@@ -4497,30 +4369,8 @@
         errorLine1="            android:drawableStart=&quot;@drawable/phc_settings&quot;"
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/res/layout-land/activity_app_view.xml"
-            line="117"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="UseCompatTextViewDrawableXml"
-        message="Use `app:drawableStartCompat` instead of `android:drawableStart`"
-        errorLine1="            android:drawableStart=&quot;@drawable/phc_settings&quot;"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
             file="src/main/res/layout/activity_app_view.xml"
             line="117"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="UseCompatTextViewDrawableXml"
-        message="Use `app:drawableTint` instead of `android:drawableTint`"
-        errorLine1="            android:drawableTint=&quot;@color/appview_text_primary&quot;"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/layout-land/activity_app_view.xml"
-            line="119"
             column="13"/>
     </issue>
 
@@ -6201,17 +6051,6 @@
         errorLine1="    android:background=&quot;@color/advance_setting_background&quot;"
         errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/res/layout-land/activity_app_view.xml"
-            line="5"
-            column="5"/>
-    </issue>
-
-    <issue
-        id="Overdraw"
-        message="Possible overdraw: Root element paints background `@color/advance_setting_background` with a theme that also paints a background (inferred theme is `@style/AppTheme`)"
-        errorLine1="    android:background=&quot;@color/advance_setting_background&quot;"
-        errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
             file="src/main/res/layout/activity_app_view.xml"
             line="5"
             column="5"/>
@@ -7145,83 +6984,6 @@
 
     <issue
         id="UnusedResources"
-        message="The resource `R.color.pc_item_stack_shadow_back` appears to be unused"
-        errorLine1="    &lt;color name=&quot;pc_item_stack_shadow_back&quot;>#80FF6B9D&lt;/color>"
-        errorLine2="           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/pc_item_colors.xml"
-            line="34"
-            column="12"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.color.pc_item_stack_shadow_back_stroke` appears to be unused"
-        errorLine1="    &lt;color name=&quot;pc_item_stack_shadow_back_stroke&quot;>#A0FF6B9D&lt;/color>"
-        errorLine2="           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/pc_item_colors.xml"
-            line="35"
-            column="12"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.color.pc_item_stack_shadow_mid` appears to be unused"
-        errorLine1="    &lt;color name=&quot;pc_item_stack_shadow_mid&quot;>#60FF8FA3&lt;/color>"
-        errorLine2="           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/pc_item_colors.xml"
-            line="36"
-            column="12"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.color.pc_item_stack_shadow_mid_stroke` appears to be unused"
-        errorLine1="    &lt;color name=&quot;pc_item_stack_shadow_mid_stroke&quot;>#80FF8FA3&lt;/color>"
-        errorLine2="           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/pc_item_colors.xml"
-            line="37"
-            column="12"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.color.pc_item_stack_shadow_front` appears to be unused"
-        errorLine1="    &lt;color name=&quot;pc_item_stack_shadow_front&quot;>#99EDE7F6&lt;/color>"
-        errorLine2="           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/pc_item_colors.xml"
-            line="38"
-            column="12"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.color.pc_item_stack_shadow_front_stroke` appears to be unused"
-        errorLine1="    &lt;color name=&quot;pc_item_stack_shadow_front_stroke&quot;>#FFFF6B9D&lt;/color>"
-        errorLine2="           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/pc_item_colors.xml"
-            line="39"
-            column="12"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.drawable.pc_item_multiple_addresses_bg` appears to be unused"
-        errorLine1="&lt;layer-list xmlns:android=&quot;http://schemas.android.com/apk/res/android&quot;>"
-        errorLine2="^">
-        <location
-            file="src/main/res/drawable/pc_item_multiple_addresses_bg.xml"
-            line="2"
-            column="1"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
         message="The resource `R.anim.perf_overlay_fadein` appears to be unused"
         errorLine1="&lt;set xmlns:android=&quot;http://schemas.android.com/apk/res/android&quot;>"
         errorLine2="^">
@@ -7639,17 +7401,6 @@
 
     <issue
         id="UnusedResources"
-        message="The resource `R.string.title_osc_opacity` appears to be unused"
-        errorLine1="    &lt;string name=&quot;title_osc_opacity&quot;>Change opacity of on-screen controls&lt;/string>"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/strings.xml"
-            line="394"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
         message="The resource `R.string.title_float_ball_swipe_up_action` appears to be unused"
         errorLine1="    &lt;string name=&quot;title_float_ball_swipe_up_action&quot;>Swipe Up Action&lt;/string>"
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
@@ -7903,28 +7654,6 @@
 
     <issue
         id="UnusedResources"
-        message="The resource `R.string.title_reset_perf_overlay_position` appears to be unused"
-        errorLine1="    &lt;string name=&quot;title_reset_perf_overlay_position&quot;>Reset Performance Overlay Position&lt;/string>"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/strings.xml"
-            line="558"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.summary_reset_perf_overlay_position` appears to be unused"
-        errorLine1="    &lt;string name=&quot;summary_reset_perf_overlay_position&quot;>Reset performance overlay to preset position&lt;/string>"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/strings.xml"
-            line="559"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
         message="The resource `R.string.title_setup_guide` appears to be unused"
         errorLine1="    &lt;string name=&quot;title_setup_guide&quot;>Setup guide&lt;/string>"
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~">
@@ -8118,17 +7847,6 @@
         <location
             file="src/main/res/values/strings.xml"
             line="954"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.app_last_settings_apply_success` appears to be unused"
-        errorLine1="    &lt;string name=&quot;app_last_settings_apply_success&quot;>Applied last settings&lt;/string>"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/strings.xml"
-            line="1014"
             column="13"/>
     </issue>
 
@@ -8681,17 +8399,6 @@
             file="build.gradle"
             line="198"
             column="13"/>
-    </issue>
-
-    <issue
-        id="UselessParent"
-        message="This `LinearLayout` layout or its `LinearLayout` parent is possibly unnecessary"
-        errorLine1="        &lt;LinearLayout"
-        errorLine2="         ~~~~~~~~~~~~">
-        <location
-            file="src/main/res/layout-land/activity_app_view.xml"
-            line="349"
-            column="10"/>
     </issue>
 
     <issue
@@ -10349,17 +10056,6 @@
 
     <issue
         id="UseKtx"
-        message="Use the KTX extension function `String.toUri` instead?"
-        errorLine1="            val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url)).apply {"
-        errorLine2="                                                    ~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/limelight/preferences/AboutDialogPreference.kt"
-            line="102"
-            column="53"/>
-    </issue>
-
-    <issue
-        id="UseKtx"
         message="Use the KTX extension function `SharedPreferences.edit` instead?"
         errorLine1="                prefs.edit().putBoolean(PREF_FIRST_STREAM_DONE, true).apply()"
         errorLine2="                ~~~~~~~~~~~~">
@@ -11130,17 +10826,6 @@
 
     <issue
         id="UseKtx"
-        message="Use the KTX extension function `SharedPreferences.edit` instead?"
-        errorLine1="        prefs.edit()"
-        errorLine2="        ~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/limelight/preferences/CustomResolutionsPreference.kt"
-            line="197"
-            column="9"/>
-    </issue>
-
-    <issue
-        id="UseKtx"
         message="Use the KTX extension function `Int.toDrawable` instead?"
         errorLine1="        list.divider = ColorDrawable(ContextCompat.getColor(context, R.color.app_dialog_outline))"
         errorLine2="                       ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
@@ -11636,17 +11321,6 @@
 
     <issue
         id="UseKtx"
-        message="Use the KTX extension function `SharedPreferences.edit` instead?"
-        errorLine1="        prefs.edit().clear().apply()"
-        errorLine2="        ~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/limelight/preferences/ResetPerfOverlayPositionPreference.kt"
-            line="28"
-            column="9"/>
-    </issue>
-
-    <issue
-        id="UseKtx"
         message="Use the KTX function `createBitmap` instead?"
         errorLine1="            val output = Bitmap.createBitmap(side, side, Bitmap.Config.ARGB_8888)"
         errorLine2="                         ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
@@ -11827,30 +11501,8 @@
         errorLine1="        &lt;ImageView"
         errorLine2="         ~~~~~~~~~">
         <location
-            file="src/main/res/layout-land/activity_app_view.xml"
-            line="16"
-            column="10"/>
-    </issue>
-
-    <issue
-        id="ContentDescription"
-        message="Missing `contentDescription` attribute on image"
-        errorLine1="        &lt;ImageView"
-        errorLine2="         ~~~~~~~~~">
-        <location
             file="src/main/res/layout/activity_app_view.xml"
             line="16"
-            column="10"/>
-    </issue>
-
-    <issue
-        id="ContentDescription"
-        message="Missing `contentDescription` attribute on image"
-        errorLine1="        &lt;ImageView"
-        errorLine2="         ~~~~~~~~~">
-        <location
-            file="src/main/res/layout-land/activity_app_view.xml"
-            line="23"
             column="10"/>
     </issue>
 
@@ -12193,17 +11845,6 @@
             file="src/main/res/layout/game_menu_super_list_item.xml"
             line="32"
             column="6"/>
-    </issue>
-
-    <issue
-        id="ContentDescription"
-        message="Missing `contentDescription` attribute on image"
-        errorLine1="        &lt;ImageView"
-        errorLine2="         ~~~~~~~~~">
-        <location
-            file="src/main/res/layout/icon_list_item.xml"
-            line="21"
-            column="10"/>
     </issue>
 
     <issue
@@ -12586,17 +12227,6 @@
         errorLine1="        android:text=&quot;\u2699 \u25BE&quot;"
         errorLine2="        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/res/layout-land/activity_app_view.xml"
-            line="71"
-            column="9"/>
-    </issue>
-
-    <issue
-        id="HardcodedText"
-        message="Hardcoded string &quot;\u2699 \u25BE&quot;, should use `@string` resource"
-        errorLine1="        android:text=&quot;\u2699 \u25BE&quot;"
-        errorLine2="        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
             file="src/main/res/layout/activity_app_view.xml"
             line="71"
             column="9"/>
@@ -12655,39 +12285,6 @@
             file="src/main/res/layout-land/activity_pc_view.xml"
             line="198"
             column="13"/>
-    </issue>
-
-    <issue
-        id="HardcodedText"
-        message="Hardcoded string &quot;192.168.1.100:47989&quot;, should use `@string` resource"
-        errorLine1="            android:text=&quot;192.168.1.100:47989&quot;"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/layout/address_list_item.xml"
-            line="19"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="HardcodedText"
-        message="Hardcoded string &quot;Choose a connection address&quot;, should use `@string` resource"
-        errorLine1="        android:text=&quot;Choose a connection address&quot;"
-        errorLine2="        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/layout/address_selection_dialog.xml"
-            line="11"
-            column="9"/>
-    </issue>
-
-    <issue
-        id="HardcodedText"
-        message="Hardcoded string &quot;Host name&quot;, should use `@string` resource"
-        errorLine1="        android:text=&quot;Host name&quot;"
-        errorLine2="        ~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/layout/address_selection_dialog.xml"
-            line="22"
-            column="9"/>
     </issue>
 
     <issue
@@ -19098,17 +18695,6 @@
         errorLine1="                android:paddingStart=&quot;4dp&quot;"
         errorLine2="                ~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/res/layout-land/activity_app_view.xml"
-            line="151"
-            column="17"/>
-    </issue>
-
-    <issue
-        id="RtlSymmetry"
-        message="When you define `paddingStart` you should probably also define `paddingEnd` for right-to-left symmetry"
-        errorLine1="                android:paddingStart=&quot;4dp&quot;"
-        errorLine2="                ~~~~~~~~~~~~~~~~~~~~">
-        <location
             file="src/main/res/layout/activity_app_view.xml"
             line="151"
             column="17"/>
@@ -19120,30 +18706,8 @@
         errorLine1="                    android:paddingEnd=&quot;@dimen/appview_edge_margin&quot; />"
         errorLine2="                    ~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/res/layout-land/activity_app_view.xml"
-            line="172"
-            column="21"/>
-    </issue>
-
-    <issue
-        id="RtlSymmetry"
-        message="When you define `paddingEnd` you should probably also define `paddingStart` for right-to-left symmetry"
-        errorLine1="                    android:paddingEnd=&quot;@dimen/appview_edge_margin&quot; />"
-        errorLine2="                    ~~~~~~~~~~~~~~~~~~">
-        <location
             file="src/main/res/layout/activity_app_view.xml"
             line="172"
-            column="21"/>
-    </issue>
-
-    <issue
-        id="RtlSymmetry"
-        message="When you define `paddingEnd` you should probably also define `paddingStart` for right-to-left symmetry"
-        errorLine1="                    android:paddingEnd=&quot;@dimen/appview_edge_margin&quot; />"
-        errorLine2="                    ~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/layout-land/activity_app_view.xml"
-            line="184"
             column="21"/>
     </issue>
 

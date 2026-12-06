@@ -3,6 +3,7 @@ package com.limelight
 
 import java.io.IOException
 import java.io.StringReader
+import java.security.cert.X509Certificate
 import java.util.HashSet
 import java.util.concurrent.ConcurrentHashMap
 
@@ -10,26 +11,32 @@ import android.annotation.SuppressLint
 import android.content.ComponentName
 import android.content.Intent
 import android.content.ServiceConnection
+import android.content.res.ColorStateList
 import android.content.res.Configuration
 import android.graphics.Bitmap
+import android.graphics.Typeface
 import android.graphics.drawable.BitmapDrawable
 import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
+import android.os.SystemClock
 import android.text.SpannableString
 import android.text.Spanned
 import android.text.style.RelativeSizeSpan
+import android.text.style.StyleSpan
+import android.text.style.TypefaceSpan
+import android.util.TypedValue
 import android.view.KeyEvent
 import android.view.View
 import android.view.ViewGroup
 import android.view.animation.PathInterpolator
 import android.widget.AbsListView
-import android.widget.CheckBox
 import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.LinearLayout
+import android.widget.RelativeLayout
 import android.widget.TextView
 import android.widget.Toast
 
@@ -47,6 +54,9 @@ import org.xmlpull.v1.XmlPullParserException
 import com.limelight.ui.ThemedComponentActivity
 import com.limelight.binding.PlatformBinding
 import com.limelight.computers.ComputerManagerService
+import com.limelight.computers.hasTrustedRouteState
+import com.limelight.nvstream.http.HostRoute
+import com.limelight.nvstream.http.RouteEndpoint
 import com.limelight.computers.PairStatePreflight
 import com.limelight.grid.AppGridAdapter
 import com.limelight.grid.assets.CachedAppAssetLoader
@@ -63,36 +73,49 @@ import com.limelight.ui.AppDisplayOption
 import com.limelight.ui.AppScreenCombinationOption
 import com.limelight.ui.AppSettingsPanel
 import com.limelight.ui.FeatureGuideRegistry
+import com.limelight.ui.LastSettingsPanel
 import com.limelight.ui.ScreenCombinationModePickerView
+import com.limelight.ui.ScreenCombinationModeSpan
 import com.limelight.ui.SelectionIndicatorAnimator
 import com.limelight.ui.TopPanelHandleController
 import com.limelight.ui.VIRTUAL_DISPLAY_ID
 import com.limelight.ui.ViewFeatureGuide
 import com.limelight.ui.ViewFeatureGuideStep
+import com.limelight.ui.screenCombinationModeIconRes
 import com.limelight.utils.AppSettingsManager
+import com.limelight.utils.LastSettingsSummary
 import com.limelight.utils.AppActionSheet
 import com.limelight.utils.AppBackgroundMode
 import com.limelight.utils.BackgroundImageManager
+import com.limelight.utils.BackgroundTitleColor
 import com.limelight.utils.CacheHelper
 import com.limelight.utils.HostCacheKey
 import com.limelight.utils.Dialog
 import com.limelight.utils.FrameMetricsLogger
 import com.limelight.utils.ServerHelper
+import com.limelight.utils.easytier.LanDirectConfig
+import com.limelight.utils.easytier.LanDirectRuntime
+import com.limelight.utils.easytier.LanEnrollmentNetwork
 import com.limelight.utils.ShortcutHelper
 import com.limelight.utils.SoftBackgroundColorExtractor
 import com.limelight.utils.SpinnerDialog
 import com.limelight.utils.UiHelper
 import com.limelight.utils.AppTheme
 
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import androidx.core.content.edit
+import androidx.core.content.ContextCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.isVisible
@@ -107,11 +130,86 @@ internal fun shouldScheduleAppViewFeatureGuide(
 
 internal fun shouldEnableAppViewResumeTitle(runningAppId: Int): Boolean = runningAppId != 0
 
+internal fun restoreAppViewRoute(host: ComputerDetails, address: String?, port: Int, httpsPort: Int): HostRoute? {
+    val explicit = address?.let { runCatching { RouteEndpoint(it, port) }.getOrNull() }
+    val endpoint = explicit ?: host.preferredRoute ?: return null
+    val known = host.knownRoutes().find { it.endpoint == endpoint } ?: HostRoute(endpoint)
+    return if (explicit != null && httpsPort in 1..65535) known.copy(httpsPort = httpsPort) else known
+}
+
+internal fun authenticatedSessionRoute(host: ComputerDetails, selected: HostRoute): HostRoute {
+    if (host.activeAddress != selected.endpoint.asTuple() || !host.hasTrustedRouteState(forPairing = false) ||
+        host.httpsPort !in 1..65535 || selected.httpsPort == host.httpsPort) return selected
+    return selected.copy(httpsPort = host.httpsPort)
+}
+
+internal fun ComputerDetails.allowsSessionRoute(route: HostRoute): Boolean =
+    !(ipv6Disabled && ':' in route.endpoint.host) && knownRoutes().any { it.endpoint == route.endpoint }
+
+internal fun ComputerDetails.refreshSessionGameFrom(details: ComputerDetails): Boolean {
+    if (uuid == null || uuid != details.uuid || serverCert == null || serverCert != details.serverCert ||
+        !details.hasTrustedRouteState(forPairing = false)) return false
+    runningGameId = details.runningGameId
+    return true
+}
+
+internal data class AppViewDisplayTarget(val endpoint: ComputerDetails.AddressTuple, val httpsPort: Int, val certificate: X509Certificate)
+
+internal fun ComputerDetails.displayTarget(): AppViewDisplayTarget? {
+    val address = activeAddress ?: return null
+    val certificate = serverCert ?: return null
+    return AppViewDisplayTarget(address, httpsPort, certificate)
+}
+
+internal class AppViewDisplayLookup(private val scope: CoroutineScope) {
+    var target: AppViewDisplayTarget? = null
+        private set
+    private var job: Job? = null
+
+    fun update(next: AppViewDisplayTarget?, fetch: suspend (AppViewDisplayTarget) -> NvHTTP.DisplayCatalog?,
+               publish: (AppViewDisplayTarget, NvHTTP.DisplayCatalog) -> Unit) {
+        if (next == target && (next == null || job != null)) return
+        job?.cancel()
+        target = next
+        job = next?.let { requested ->
+            scope.launch {
+                val catalog = fetch(requested) ?: return@launch
+                if (isActive && target == requested) publish(requested, catalog)
+            }
+        }
+    }
+
+    fun pause() {
+        if (job?.isActive == true) {
+            job?.cancel()
+            job = null
+        }
+    }
+}
+
+internal fun restoredDisplaySelection(
+    selectedId: Int?,
+    previous: List<DisplayInfo>?,
+    displays: List<DisplayInfo>,
+    supportsVdd: Boolean
+): Int? {
+    if (selectedId == null) return null
+    if (selectedId == VIRTUAL_DISPLAY_ID) return selectedId.takeIf { supportsVdd }
+    val selected = previous?.getOrNull(selectedId) ?: return null
+    return displays.indices.singleOrNull { index ->
+        val display = displays[index]
+        if (selected.guid.isNotBlank()) display.guid == selected.guid
+        else selected.displayName.isNotBlank() && display.displayName == selected.displayName
+    }
+}
+
 class AppView : ThemedComponentActivity(), AdapterFragmentCallbacks {
 
     // 主线程作用域，用于收集 ComputerManagerService 的 Flow。
     private val uiScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private var pollingCollectJob: Job? = null
+    private var sessionReachabilityJob: Job? = null
+    private var nextSessionCheckMs = 0L
     private var featureGuideScheduled = false
     private var initialComputerStateLoaded = false
 
@@ -133,6 +231,10 @@ class AppView : ThemedComponentActivity(), AdapterFragmentCallbacks {
         const val SHOW_HIDDEN_APPS_EXTRA = "ShowHiddenApps"
         const val SELECTED_ADDRESS_EXTRA = "SelectedAddress"
         const val SELECTED_PORT_EXTRA = "SelectedPort"
+        const val SELECTED_HTTPS_PORT_EXTRA = "SelectedHttpsPort"
+        const val STRICT_DIRECT_EXTRA = "StrictDirect"
+        internal const val VERIFIED_LAN_NETWORK_EXTRA = "VerifiedLanNetwork"
+        internal const val VERIFIED_LAN_CERT_EXTRA = "VerifiedLanCert"
 
         // ==================== 布局常量 ====================
         private const val DEFAULT_VERTICAL_SPAN_COUNT = 2
@@ -142,12 +244,14 @@ class AppView : ThemedComponentActivity(), AdapterFragmentCallbacks {
         private const val DISPLAY_CHECK_DELAY_MS = 800L
         private const val NOT_PAIRED_EXIT_CONFIRMATION_UPDATES = 2
         private const val SCREEN_COMBINATION_MODE_PREF_KEY = "list_screen_combination_mode"
+        private const val TITLE_HOST_SCALE = 0.86f
     }
 
     // ==================== 核心数据 ====================
     private var appGridAdapter: AppGridAdapter? = null
     private lateinit var uuidString: String
     private var computer: ComputerDetails? = null
+    private var sessionRoute: HostRoute? = null
     private lateinit var computerName: String
     private var lastRawApplist: String? = null
     private var hasUsableAppList = false
@@ -170,8 +274,7 @@ class AppView : ThemedComponentActivity(), AdapterFragmentCallbacks {
     private var backgroundImageManager: BackgroundImageManager? = null
     private val backgroundChangeHandler = Handler(Looper.getMainLooper())
     private var backgroundChangeRunnable: Runnable? = null
-    private val displayCheckHandler = Handler(Looper.getMainLooper())
-    private var displayCheckRunnable: Runnable? = null
+    private val displayLookup = AppViewDisplayLookup(uiScope)
     private var appBackgroundMode by mutableStateOf(AppBackgroundMode.Artwork)
     private var activeBackgroundAppId: Int? = null
     private var activeBackgroundMode: AppBackgroundMode? = null
@@ -189,9 +292,10 @@ class AppView : ThemedComponentActivity(), AdapterFragmentCallbacks {
 
     // ==================== UI 组件 - 上一次设置 ====================
     private var appSettingsManager: AppSettingsManager? = null
-    private lateinit var lastSettingsInfo: LinearLayout
-    private lateinit var lastSettingsText: TextView
-    private lateinit var useLastSettingsCheckbox: CheckBox
+    private var lastSettingsSummary by mutableStateOf<LastSettingsSummary?>(null)
+    private var lastSettingsExpanded by mutableStateOf(false)
+    private var reuseLastSettings by mutableStateOf(false)
+    private lateinit var appViewTargetReminder: TextView
 
     // ==================== UI 组件 - 顶部下拉面板 & 显示器选择 ====================
     private lateinit var topPanelScrim: View
@@ -206,9 +310,6 @@ class AppView : ThemedComponentActivity(), AdapterFragmentCallbacks {
     private var currentModeNames: Array<String>? = null
     private var currentModeValues: Array<String>? = null
     private var availableDisplays: List<DisplayInfo>? = null
-    private val hostHttpLock = Any()
-    private var hostHttpClient: NvHTTP? = null
-    private var hostHttpKey: String? = null
     private val topPanelBackCallback = object : OnBackPressedCallback(false) {
         override fun handleOnBackPressed() {
             closeTopPanel()
@@ -231,14 +332,16 @@ class AppView : ThemedComponentActivity(), AdapterFragmentCallbacks {
                 val ready = withContext(Dispatchers.IO) {
                     localBinder.waitForReady()
 
-                    val comp = localBinder.getComputer(uuidString) ?: return@withContext false
-                    computer = comp
-
+                    val comp = localBinder.getComputerSnapshot(uuidString) ?: return@withContext false
                     val selectedAddress = intent.getStringExtra(SELECTED_ADDRESS_EXTRA)
                     val selectedPort = intent.getIntExtra(SELECTED_PORT_EXTRA, -1)
-                    if (selectedAddress != null && selectedPort > 0) {
-                        computer?.activeAddress = ComputerDetails.AddressTuple(selectedAddress, selectedPort)
-                    }
+                    val selectedHttpsPort = intent.getIntExtra(SELECTED_HTTPS_PORT_EXTRA, 0)
+                    val direct = LanDirectRuntime.activeAddress(comp)
+                    if (intent.getBooleanExtra(STRICT_DIRECT_EXTRA, false) &&
+                        (direct == null || direct.address != selectedAddress || direct.port != selectedPort)) return@withContext false
+                    sessionRoute = restoreAppViewRoute(comp, selectedAddress, selectedPort, selectedHttpsPort)
+                    if (!isSelectedLanCurrent(comp, sessionRoute)) return@withContext false
+                    computer = sessionRoute?.let(comp::forRoute) ?: ComputerDetails(comp)
 
                     shortcutHelper.createAppViewShortcut(computer!!, true, intent.getBooleanExtra(NEW_PAIR_EXTRA, false))
                     shortcutHelper.reportComputerShortcutUsed(computer!!)
@@ -288,12 +391,19 @@ class AppView : ThemedComponentActivity(), AdapterFragmentCallbacks {
         }
 
         override fun onServiceDisconnected(className: ComponentName) {
+            cancelSessionCheck()
+            poller?.stop()
+            poller = null
             managerBinder = null
+            scheduleDisplayCheck()
         }
     }
 
     override fun onConfigurationChanged(newConfig: Configuration) {
         super.onConfigurationChanged(newConfig)
+        applyTitleTextResources()
+        refreshTitle()
+        findViewById<View>(R.id.appListText).post { refreshTitleColor() }
 
         // If appGridAdapter is initialized, let it know about the configuration change.
         // If not, it will pick it up when it initializes.
@@ -331,23 +441,83 @@ class AppView : ThemedComponentActivity(), AdapterFragmentCallbacks {
             binder.computerUpdates
                 .filter { !suspendGridUpdates }
                 .filter { it.uuid.equals(uuidString, ignoreCase = true) }
-                .collect { details -> handleComputerUpdate(details) }
+                .collect {
+                    val snapshot = binder.getComputerSnapshot(uuidString)
+                    if (snapshot == null) finishDisconnected() else handleComputerUpdate(snapshot)
+                }
         }
         binder.startPolling()
+        binder.getComputerSnapshot(uuidString)?.let { prepareAppListPoller(it, resume = true) }
+    }
 
-        if (poller == null) {
-            poller = binder.createAppListPoller(computer!!)
+    private fun isSelectedLanCurrent(details: ComputerDetails, route: HostRoute?): Boolean {
+        if (!intent.hasExtra(VERIFIED_LAN_NETWORK_EXTRA)) return true
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.M) return false
+        val endpoint = route?.endpoint ?: return false
+        val certificate = intent.getByteArrayExtra(VERIFIED_LAN_CERT_EXTRA) ?: return false
+        if (endpoint.host != intent.getStringExtra(SELECTED_ADDRESS_EXTRA) ||
+            endpoint.httpPort != intent.getIntExtra(SELECTED_PORT_EXTRA, 0) ||
+            route.httpsPort != intent.getIntExtra(SELECTED_HTTPS_PORT_EXTRA, 0)) return false
+        return try {
+            details.serverCert?.encoded?.contentEquals(certificate) == true &&
+                LanEnrollmentNetwork.acquire(this, endpoint.host).network.networkHandle ==
+                intent.getLongExtra(VERIFIED_LAN_NETWORK_EXTRA, 0)
+        } catch (_: Exception) {
+            false
         }
-        poller?.start()
+    }
+
+    private fun prepareAppListPoller(details: ComputerDetails, resume: Boolean = false): Boolean {
+        val route = sessionRoute
+        if (!isSelectedLanCurrent(details, route)) {
+            finishDisconnected()
+            return false
+        }
+        if (intent.getBooleanExtra(STRICT_DIRECT_EXTRA, false) &&
+            (route == null || LanDirectRuntime.activeAddress(details) != route.endpoint.asTuple())) {
+            finishDisconnected()
+            return false
+        }
+        if (route != null && !details.allowsSessionRoute(route)) {
+            finishDisconnected()
+            return false
+        }
+        if (computer?.serverCert != details.serverCert) {
+            cancelSessionCheck()
+            // Keep the selected endpoint, taking its port and session state from the restored identity.
+            sessionRoute = route?.let { selected -> details.knownRoutes().first { it.endpoint == selected.endpoint } }
+            val replacement = sessionRoute?.let(details::forRoute) ?: details
+            useSession(replacement)
+            lastRawApplist = null
+            hasUsableAppList = false
+            updateUiWithAppList(emptyList())
+        }
+        val previous = poller
+        poller = managerBinder?.getAppListPoller(details, sessionRoute, previous)
+        if (resume || poller !== previous) poller?.start()
+        return poller != null
     }
 
     private fun handleComputerUpdate(details: ComputerDetails) {
-        if (details.state == ComputerDetails.State.OFFLINE) {
-            Toast.makeText(this, resources.getText(R.string.lost_connection), Toast.LENGTH_SHORT).show()
-            finish()
+        if (!prepareAppListPoller(details)) return
+        val route = sessionRoute
+        val offline = details.state == ComputerDetails.State.OFFLINE
+        val verifiedLan = intent.hasExtra(VERIFIED_LAN_NETWORK_EXTRA)
+        val differentRoute = verifiedLan && route != null &&
+            (details.activeAddress != route.endpoint.asTuple() || details.httpsPort != route.httpsPort)
+        if (offline || differentRoute) {
+            if (route == null) {
+                finishDisconnected()
+            } else {
+                // The app-list reply uses the selected route even when background discovery does not.
+                val session = computer ?: details.forRoute(route)
+                details.rawAppList?.let { session.rawAppList = it }
+                val currentGame = differentRoute && session.refreshSessionGameFrom(details)
+                displayAppListUpdate(session)
+                if (offline || (differentRoute && !currentGame)) confirmSessionReachability(route)
+            }
             return
         }
-
         if (shouldExitForNotPaired(details)) {
             shortcutHelper.disableComputerShortcut(details,
                     resources.getString(R.string.scut_not_paired))
@@ -356,8 +526,90 @@ class AppView : ThemedComponentActivity(), AdapterFragmentCallbacks {
             return
         }
 
-        computer = details
+        if (route != null && !verifiedLan) {
+            val fresh = authenticatedSessionRoute(details, route)
+            val reported = details.savedRoutes.find { it.endpoint == route.endpoint }
+            if (fresh.httpsPort != route.httpsPort) {
+                cancelSessionCheck()
+                updateSessionRoute(fresh, details)
+            } else if (details.activeAddress != route.endpoint.asTuple() &&
+                reported != null && reported.httpsPort in 1..65535 && reported.httpsPort != route.httpsPort) {
+                // The first response can be from another endpoint. Verify this one's changed port before using it.
+                confirmSessionReachability(route)
+            } else {
+                cancelSessionCheck()
+            }
+        }
+        val session = sessionRoute?.let(details::forRoute) ?: ComputerDetails(details)
+        useSession(session)
+        displayAppListUpdate(session)
+    }
 
+    private fun confirmSessionReachability(route: HostRoute) {
+        val binder = managerBinder ?: return
+        if (!inForeground || sessionReachabilityJob?.isActive == true ||
+                SystemClock.elapsedRealtime() < nextSessionCheckMs) return
+
+        val expectedCertificate = computer?.serverCert
+        val check = uiScope.launch(start = CoroutineStart.LAZY) {
+            try {
+                nextSessionCheckMs = SystemClock.elapsedRealtime() + 10_000L
+                val result = binder.probeRoute(uuidString, route.endpoint)
+                if (!inForeground || isFinishing || isDestroyed || managerBinder !== binder ||
+                        sessionRoute?.endpoint != route.endpoint) return@launch
+                val latest = binder.getComputerSnapshot(uuidString)
+                if (latest == null || !latest.allowsSessionRoute(route)) {
+                    finishDisconnected()
+                    return@launch
+                }
+                // A network or pairing change may invalidate the inspection before it can return a result.
+                if (result == null || latest.serverCert != expectedCertificate || !result.isCurrentFor(latest)) return@launch
+                val verified = result.computer
+                if (verified == null) {
+                    if (latest.state == ComputerDetails.State.OFFLINE) finishDisconnected()
+                    return@launch
+                }
+                if (!isSelectedLanCurrent(verified, result.route)) return@launch
+                verified.rawAppList = latest.rawAppList ?: computer?.rawAppList
+                useSession(verified)
+                updateSessionRoute(result.route, verified)
+                displayAppListUpdate(verified)
+            } finally {
+                if (sessionReachabilityJob === coroutineContext[Job]) sessionReachabilityJob = null
+            }
+        }
+        sessionReachabilityJob = check
+        check.start()
+    }
+
+    private fun updateSessionRoute(route: HostRoute, host: ComputerDetails) {
+        val portChanged = sessionRoute?.httpsPort != route.httpsPort
+        sessionRoute = route
+        if (portChanged) {
+            poller = managerBinder?.getAppListPoller(host, route, poller)
+            poller?.start()
+        }
+    }
+
+    private fun useSession(session: ComputerDetails) {
+        computer = session
+        appGridAdapter?.updateSessionComputer(session)
+        scheduleDisplayCheck()
+    }
+
+    private fun cancelSessionCheck() {
+        sessionReachabilityJob?.cancel()
+        sessionReachabilityJob = null
+        nextSessionCheckMs = 0L
+    }
+
+    private fun finishDisconnected() {
+        if (isFinishing || isDestroyed) return
+        Toast.makeText(this, resources.getText(R.string.lost_connection), Toast.LENGTH_SHORT).show()
+        finish()
+    }
+
+    private fun displayAppListUpdate(details: ComputerDetails) {
         // Reuse the last successfully parsed list when this update has no new payload.
         if (details.rawAppList == null || details.rawAppList == lastRawApplist) {
             if (!hasUsableAppList) return
@@ -414,6 +666,7 @@ class AppView : ThemedComponentActivity(), AdapterFragmentCallbacks {
     }
 
     private fun stopComputerUpdates() {
+        cancelSessionCheck()
         poller?.stop()
 
         pollingCollectJob?.cancel()
@@ -450,14 +703,31 @@ class AppView : ThemedComponentActivity(), AdapterFragmentCallbacks {
             this,
             appBackgroundImageBlur!!,
             appBackgroundImageClear,
-            artworkBlurOnly = isPortrait
+            artworkBlurOnly = isPortrait,
+            onBackgroundApplied = { refreshTitleColor() }
         )
 
         // Initialize app settings manager and UI components
         appSettingsManager = AppSettingsManager(this)
-        lastSettingsInfo = findViewById(R.id.lastSettingsInfo)
-        lastSettingsText = findViewById(R.id.lastSettingsText)
-        useLastSettingsCheckbox = findViewById(R.id.useLastSettingsCheckbox)
+        findViewById<ComposeView>(R.id.lastSettingsInfo).apply {
+            setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
+            setContent {
+                lastSettingsSummary?.let { summary ->
+                    LastSettingsPanel(
+                        summary = summary,
+                        expanded = lastSettingsExpanded,
+                        reuse = reuseLastSettings,
+                        onToggleDetails = { lastSettingsExpanded = !lastSettingsExpanded },
+                        onReuseChanged = { enabled ->
+                            reuseLastSettings = enabled
+                            appSettingsManager?.setUseLastSettingsEnabled(enabled)
+                        },
+                        onReturnToApp = ::focusSelectedApp
+                    )
+                }
+            }
+        }
+        appViewTargetReminder = findViewById(R.id.appViewTargetReminder)
 
         // Initialize top dropdown panel
         topPanelScrim = findViewById(R.id.topPanelScrim)
@@ -486,14 +756,14 @@ class AppView : ThemedComponentActivity(), AdapterFragmentCallbacks {
                 onBackgroundModeSelected = { selectAppBackgroundMode(it) },
                 onScreenCombinationClick = { showScreenCombinationModeView() },
                 onScreenCombinationSelected = { selectScreenCombinationMode(it) },
-                onDisplaySelected = { selectedDisplayId = it },
+                onDisplaySelected = {
+                    selectedDisplayId = it
+                    updateAppViewTargetReminder()
+                },
                 onClearDisplaySelection = { clearDisplaySelection() }
             )
         }
         refreshScreenCombinationModeFromPreferences()
-
-        // Set up event listeners
-        useLastSettingsCheckbox.setOnCheckedChangeListener { _, isChecked -> appSettingsManager?.setUseLastSettingsEnabled(isChecked) }
 
         // Initialize selection indicator animator
         val selectionIndicator = findViewById<View>(R.id.selectionIndicator)
@@ -501,7 +771,7 @@ class AppView : ThemedComponentActivity(), AdapterFragmentCallbacks {
                 selectionIndicator,
                 null, // RecyclerView will be set later
                 null, // Adapter will be set later
-                findViewById(android.R.id.content)
+                findViewById(R.id.appCatalogFrame)
         )
         selectionAnimator?.setPositionProvider { selectedPosition }
 
@@ -523,8 +793,10 @@ class AppView : ThemedComponentActivity(), AdapterFragmentCallbacks {
         computerName = intent.getStringExtra(NAME_EXTRA) ?: ""
 
         val label = findViewById<TextView>(R.id.appListText)
+        label.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> refreshTitleColor() }
+        applyTitleTextResources()
         title = computerName
-        label.text = computerName
+        refreshTitle()
         // 点击标题恢复串流
         label.setOnClickListener {
             LimeLog.info("Title clicked, lastRunningAppId=$lastRunningAppId")
@@ -552,7 +824,7 @@ class AppView : ThemedComponentActivity(), AdapterFragmentCallbacks {
                 }
                 KeyEvent.KEYCODE_DPAD_DOWN -> {
                     if (!hasAppsForControllerFocus()) return@setOnKeyListener false
-                    if (event.action == KeyEvent.ACTION_DOWN) focusSelectedAppFromTopPanel()
+                    if (event.action == KeyEvent.ACTION_DOWN) focusSelectedApp()
                     true
                 }
                 else -> false
@@ -574,7 +846,7 @@ class AppView : ThemedComponentActivity(), AdapterFragmentCallbacks {
                 }
                 KeyEvent.KEYCODE_DPAD_DOWN -> {
                     if (!hasAppsForControllerFocus()) return@setOnKeyListener false
-                    if (event.action == KeyEvent.ACTION_DOWN) focusSelectedAppFromTopPanel()
+                    if (event.action == KeyEvent.ACTION_DOWN) focusSelectedApp()
                     true
                 }
                 KeyEvent.KEYCODE_DPAD_RIGHT -> {
@@ -593,6 +865,7 @@ class AppView : ThemedComponentActivity(), AdapterFragmentCallbacks {
             val params = v.layoutParams as android.widget.RelativeLayout.LayoutParams
             params.topMargin = statusBarHeight
             v.layoutParams = params
+            applyHeaderSafeArea(WindowInsetsCompat.toWindowInsetsCompat(insets, v))
             insets
         }
 
@@ -626,15 +899,17 @@ class AppView : ThemedComponentActivity(), AdapterFragmentCallbacks {
     }
 
     /**
-     * 更新标题中恢复箭头的显示
+     * 从当前选中项和运行状态刷新标题。
      */
-    private fun updateRestoreButtonVisibility(hasRunningApp: Boolean) {
+    private fun refreshTitle() {
+        if (!::computerName.isInitialized) return
+
         // 找到当前选中的应用名，或运行中的应用名
         var appName: String? = null
         if (selectedPosition >= 0 && appGridAdapter != null && selectedPosition < (appGridAdapter?.count ?: 0)) {
             val app = appGridAdapter?.getItem(selectedPosition) as AppObject
             appName = app.app.appName
-        } else if (hasRunningApp && appGridAdapter != null) {
+        } else if (lastRunningAppId != 0 && appGridAdapter != null) {
             // 没有选中项时，尝试显示运行中应用的名称
             for (i in 0 until (appGridAdapter?.count ?: 0)) {
                 val app = appGridAdapter?.getItem(i) as AppObject
@@ -654,25 +929,118 @@ class AppView : ThemedComponentActivity(), AdapterFragmentCallbacks {
         val arrow = if (hasRunningApp) " ▸" else ""
         updateResumeTitleInteractivity(label)
 
-        if (!appName.isNullOrEmpty()) {
-            val isLandscape = resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
-            val separator = if (isLandscape) " - " else "\n"
-            val text = "$computerName$separator$appName$arrow"
+        val mode = selectedScreenCombinationMode.takeIf { it != -1 }
+        val icon = mode?.let { screenCombinationModeIconRes(it) }?.let { getDrawable(it)?.mutate() }
+        val prefix = if (icon != null) "\uFFFC\u00A0" else ""
+        val separator = if (resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE) {
+            "  "
+        } else {
+            "\n"
+        }
+        val appTitle = if (appName.isNullOrEmpty()) "" else "$separator$appName"
+        val text = "$prefix$computerName$appTitle$arrow"
+        val spannableString = SpannableString(text)
 
-            val spannableString = SpannableString(text)
-            val appNameStart = computerName.length + separator.length
-
+        // Keep the host identity and its mode icon quieter than the selected app name.
+        // Applying the same metric span to both gives the replacement span the same
+        // scaled paint and therefore keeps its visible artwork on the host baseline.
+        if (computerName.isNotEmpty()) {
+            val hostStart = prefix.length
             spannableString.setSpan(
-                    RelativeSizeSpan(0.85f),
-                    appNameStart,
-                    text.length,
+                    RelativeSizeSpan(TITLE_HOST_SCALE),
+                    hostStart,
+                    hostStart + computerName.length,
                     Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
             )
-
-            label.text = spannableString
-        } else {
-            label.text = "$computerName$arrow"
         }
+
+        if (appTitle.isNotEmpty()) {
+            val appNameStart = prefix.length + computerName.length + separator.length
+            spannableString.setSpan(
+                    TypefaceSpan("sans-serif"),
+                    appNameStart,
+                    appNameStart + appName.orEmpty().length,
+                    Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
+            )
+            spannableString.setSpan(
+                    StyleSpan(Typeface.BOLD),
+                    appNameStart,
+                    appNameStart + appName.orEmpty().length,
+                    Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
+            )
+        }
+        if (icon != null) {
+            spannableString.setSpan(
+                    RelativeSizeSpan(TITLE_HOST_SCALE),
+                    0,
+                    prefix.length,
+                    Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
+            )
+            spannableString.setSpan(ScreenCombinationModeSpan(icon, computerName), 0, 1, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+        }
+        label.text = spannableString
+        val modeLabel = mode?.let { value ->
+            screenCombinationOptions.firstOrNull { it.value == value }?.label
+        }
+        label.contentDescription = listOfNotNull(modeLabel, text.removePrefix(prefix)).joinToString(", ")
+    }
+
+    private fun refreshTitleColor() {
+        if (isFinishing || isDestroyed) return
+        val label = findViewById<TextView>(R.id.appListText)
+        val color = BackgroundTitleColor.sample(
+            label,
+            listOfNotNull(appBackgroundImageBlur, appBackgroundImageClear),
+            ContextCompat.getColor(this, R.color.advance_setting_background)
+        )
+        label.setTextColor(color)
+        ViewCompat.setBackgroundTintList(label, ColorStateList.valueOf(color))
+    }
+
+    private fun applyHeaderSafeArea(insets: WindowInsetsCompat?) {
+        val systemBars = insets?.getInsets(WindowInsetsCompat.Type.systemBars())
+        val displayCutout = insets?.getInsets(WindowInsetsCompat.Type.displayCutout())
+        val safeLeft = maxOf(systemBars?.left ?: 0, displayCutout?.left ?: 0)
+        val safeRight = maxOf(systemBars?.right ?: 0, displayCutout?.right ?: 0)
+        val header = findViewById<View>(R.id.appContentColumn)
+        val baseMargin = resources.getDimensionPixelSize(R.dimen.appview_content_margin)
+        val isRtl = header.layoutDirection == View.LAYOUT_DIRECTION_RTL
+        val startMargin = baseMargin + if (isRtl) safeRight else safeLeft
+        val endMargin = baseMargin + if (isRtl) safeLeft else safeRight
+        val headerParams = header.layoutParams as RelativeLayout.LayoutParams
+        if (headerParams.marginStart != startMargin || headerParams.marginEnd != endMargin) {
+            headerParams.marginStart = startMargin
+            headerParams.marginEnd = endMargin
+            header.layoutParams = headerParams
+        }
+
+        val leadingSpace = findViewById<View>(R.id.appHeaderLeadingSpace)
+        val spaceParams = leadingSpace.layoutParams as LinearLayout.LayoutParams
+        val spaceWeight = resources.getInteger(R.integer.appview_header_spacer_weight).toFloat()
+        // Compensate for side insets so the weighted header still clears the centered panel handle.
+        val spaceWidth = resources.getDimensionPixelSize(R.dimen.appview_header_spacer_width) +
+                if (spaceWeight > 0f) safeLeft + safeRight else 0
+        if (spaceParams.width != spaceWidth || spaceParams.weight != spaceWeight) {
+            spaceParams.width = spaceWidth
+            spaceParams.weight = spaceWeight
+            leadingSpace.layoutParams = spaceParams
+        }
+    }
+
+    /** Apply header resources when configuration changes without recreating the activity. */
+    private fun applyTitleTextResources() {
+        applyHeaderSafeArea(ViewCompat.getRootWindowInsets(window.decorView))
+
+        val label = findViewById<TextView>(R.id.appListText)
+        label.setTextSize(
+            TypedValue.COMPLEX_UNIT_PX,
+            resources.getDimension(R.dimen.appview_title_text_size)
+        )
+        label.minimumHeight = resources.getDimensionPixelSize(R.dimen.appview_title_min_height)
+        label.maxLines = resources.getInteger(R.integer.appview_title_max_lines)
+        // The view stays anchored to the end; start-align ellipsized lines to keep the icon intact.
+        label.gravity = if (label.maxLines == 1) android.view.Gravity.START else android.view.Gravity.END
+        appViewTargetReminder.maxLines = resources.getInteger(R.integer.appview_target_reminder_max_lines)
     }
 
     private fun updateResumeTitleInteractivity(label: TextView) {
@@ -839,7 +1207,7 @@ class AppView : ThemedComponentActivity(), AdapterFragmentCallbacks {
      */
     private fun handleSelectionChange(position: Int, app: AppObject) {
         selectedPosition = position
-        updateTitle(app.app.appName)
+        refreshTitle()
         if (appGridAdapter != null) {
             appGridAdapter?.selectedPosition = position
         }
@@ -862,28 +1230,20 @@ class AppView : ThemedComponentActivity(), AdapterFragmentCallbacks {
      * @param app 应用对象
      */
     private fun updateLastSettingsInfo(app: AppObject) {
-        if (appSettingsManager == null || computer == null) {
-            return
-        }
+        val manager = appSettingsManager ?: return
+        val uuid = computer?.uuid ?: return
 
-        val settingsSummary = appSettingsManager?.getSettingsSummary(computer?.uuid!!, app.app)
-        val noneSettingsText = getString(R.string.app_last_settings_none)
+        lastSettingsExpanded = false
+        lastSettingsSummary = manager.getLastSettingsSummary(uuid, app.app)
+        reuseLastSettings = manager.isUseLastSettingsEnabled
+    }
 
-        val hasValidSettings = settingsSummary != null && settingsSummary != noneSettingsText
-
-        if (hasValidSettings) {
-            val displayText = getString(R.string.app_last_settings_title) + " " + settingsSummary
-            lastSettingsText.text = displayText
-            lastSettingsInfo.visibility = View.VISIBLE
-
-            // 同步复选框状态(避免不必要的更新)
-            val useLastSettings = appSettingsManager?.isUseLastSettingsEnabled
-            if (useLastSettingsCheckbox.isChecked != (useLastSettings == true)) {
-                useLastSettingsCheckbox.isChecked = useLastSettings == true
-            }
-        } else {
-            lastSettingsInfo.visibility = View.GONE
-        }
+    /** 当前已有选中项时刷新一次，避免从串流返回后仍显示旧数值。 */
+    private fun refreshLastSettingsInfoIfPossible() {
+        val adapter = appGridAdapter ?: return
+        if (selectedPosition < 0 || selectedPosition >= adapter.count) return
+        val app = adapter.getItem(selectedPosition) as? AppObject ?: return
+        updateLastSettingsInfo(app)
     }
 
     /**
@@ -1009,66 +1369,32 @@ class AppView : ThemedComponentActivity(), AdapterFragmentCallbacks {
     }
 
     private fun scheduleDisplayCheck() {
-        displayCheckRunnable?.let { displayCheckHandler.removeCallbacks(it) }
-        displayCheckRunnable = Runnable {
-            displayCheckRunnable = null
-            checkDisplaysAndUpdateUI()
-        }
-        displayCheckHandler.postDelayed(displayCheckRunnable!!, DISPLAY_CHECK_DELAY_MS)
-    }
-
-    private fun getHostHttpClient(): NvHTTP? {
-        val comp = computer ?: return null
-        val address = comp.activeAddress ?: return null
-        val binder = managerBinder ?: return null
-        val cert = comp.serverCert ?: return null
-        val key = "${address}|${comp.httpsPort}|${cert.hashCode()}"
-
-        synchronized(hostHttpLock) {
-            if (hostHttpClient == null || hostHttpKey != key) {
-                hostHttpClient = NvHTTP(
-                    address, comp.httpsPort,
-                    binder.getUniqueId(), "", cert,
-                    PlatformBinding.getCryptoProvider(this@AppView)
-                )
-                hostHttpKey = key
-                LimeLog.info("AppView HTTP client prepared for $address")
-            }
-
-            return hostHttpClient
-        }
-    }
-
-    // ==================== 显示器选择 ====================
-
-    /**
-     * 检查显示器并更新UI
-     */
-    private fun checkDisplaysAndUpdateUI() {
-        if (computer == null || computer?.activeAddress == null || managerBinder == null) {
+        if (!inForeground || isFinishing || isDestroyed) return
+        val binder = managerBinder
+        val target = binder?.let { computer?.displayTarget() }
+        if (target?.certificate != displayLookup.target?.certificate) {
+            availableDisplays = null
             displayOptions = emptyList()
-            selectedDisplayId = null
-            return
+            clearDisplaySelection()
         }
-
-        uiScope.launch {
+        displayLookup.update(target, fetch = { requested ->
+            delay(DISPLAY_CHECK_DELAY_MS)
             try {
-                val catalog = withContext(Dispatchers.IO) {
-                    getHostHttpClient()?.getDisplays()
+                withContext(Dispatchers.IO) {
+                    NvHTTP(requested.endpoint, requested.httpsPort, requireNotNull(binder).getUniqueId(), "", requested.certificate,
+                        PlatformBinding.getCryptoProvider(this@AppView)).getDisplays()
                 }
-                val supportsVdd = catalog?.supportsVdd(computer?.vddCapabilityVersion) == true
-                if (catalog != null && (catalog.displays.isNotEmpty() || supportsVdd)) {
-                    updateDisplaySelectionUI(catalog, supportsVdd)
-                } else {
-                    displayOptions = emptyList()
-                    selectedDisplayId = null
-                }
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
                 LimeLog.warning("Failed to get displays: " + e.message)
-                displayOptions = emptyList()
-                selectedDisplayId = null
+                null
             }
-        }
+        }, publish = { requested, catalog ->
+            if (inForeground && !isFinishing && !isDestroyed && managerBinder === binder && computer?.displayTarget() == requested) {
+                updateDisplaySelectionUI(catalog, catalog.supportsVdd(computer?.vddCapabilityVersion))
+            }
+        })
     }
 
     /**
@@ -1081,6 +1407,7 @@ class AppView : ThemedComponentActivity(), AdapterFragmentCallbacks {
         supportsVdd: Boolean
     ) {
         val displays = catalog.displays
+        selectedDisplayId = restoredDisplaySelection(selectedDisplayId, availableDisplays, displays, supportsVdd)
         availableDisplays = displays
         val options = mutableListOf<AppDisplayOption>()
 
@@ -1105,8 +1432,7 @@ class AppView : ThemedComponentActivity(), AdapterFragmentCallbacks {
         }
 
         displayOptions = options
-        selectedDisplayId = null
-        refreshScreenCombinationModeFromPreferences()
+        updateAppViewTargetReminder()
     }
 
     /**
@@ -1156,30 +1482,40 @@ class AppView : ThemedComponentActivity(), AdapterFragmentCallbacks {
         useVdd: Boolean?,
         forceResumeCurrentSession: Boolean
     ) {
-        if (appSettingsManager != null) {
-            // 使用AppSettingsManager统一管理启动逻辑
-            val startIntent = appSettingsManager?.createStartIntentWithLastSettingsIfEnabled(
-                    this, app.app, comp, binder,
-                    useVdd = useVdd,
-                    forceResumeCurrentSession = forceResumeCurrentSession)
-            if (displayName != null) {
-                startIntent?.putExtra(Game.EXTRA_DISPLAY_NAME, displayName)
+        val target = if (intent.hasExtra(VERIFIED_LAN_NETWORK_EXTRA)) {
+            val route = sessionRoute
+            val current = binder.getComputerSnapshot(uuidString)
+            if (route == null || current == null || current.serverCert != comp.serverCert ||
+                !isSelectedLanCurrent(current, route)) {
+                finishDisconnected()
+                return
             }
-            // 传递屏幕组合模式
-            startIntent?.let { addScreenCombinationModeToIntent(it) }
-            startIntent?.let { startActivity(it) }
-        } else {
-            // 回退到默认方式启动
-            val startIntent = ServerHelper.createStartIntent(
-                    this, app.app, comp, binder,
-                    useVdd = useVdd,
-                    forceResumeCurrentSession = forceResumeCurrentSession)
-            if (displayName != null) {
-                startIntent.putExtra(Game.EXTRA_DISPLAY_NAME, displayName)
-            }
-            addScreenCombinationModeToIntent(startIntent)
-            startActivity(startIntent)
+            comp.forRoute(route)
+        } else comp
+        val direct = LanDirectRuntime.activeAddress(target)?.takeIf { it == target.activeAddress }
+        if (intent.getBooleanExtra(STRICT_DIRECT_EXTRA, false) &&
+            (direct == null || sessionRoute?.endpoint?.asTuple() != direct)) {
+            Toast.makeText(this, R.string.lan_direct_connect_failed, Toast.LENGTH_SHORT).show()
+            return
         }
+        val startIntent = if (appSettingsManager != null) {
+            appSettingsManager?.createStartIntentWithLastSettingsIfEnabled(
+                this, app.app, target, binder, useVdd = useVdd,
+                forceResumeCurrentSession = forceResumeCurrentSession) ?: return
+        } else {
+            ServerHelper.createStartIntent(this, app.app, target, binder,
+                useVdd = useVdd, forceResumeCurrentSession = forceResumeCurrentSession)
+        }
+        if (direct != null) {
+            if (LanDirectRuntime.activeAddress(target) != direct) {
+                Toast.makeText(this, R.string.lan_direct_connect_failed, Toast.LENGTH_SHORT).show()
+                return
+            }
+            startIntent.putExtra(Game.EXTRA_HTTPS_PORT, direct.port + LanDirectConfig.HTTPS_OFFSET)
+        }
+        if (displayName != null) startIntent.putExtra(Game.EXTRA_DISPLAY_NAME, displayName)
+        addScreenCombinationModeToIntent(startIntent)
+        startActivity(startIntent)
     }
 
     /**
@@ -1205,6 +1541,7 @@ class AppView : ThemedComponentActivity(), AdapterFragmentCallbacks {
     private fun refreshScreenCombinationModeFromPreferences() {
         refreshScreenCombinationModeOptions()
         selectedScreenCombinationMode = PreferenceConfiguration.readPreferences(this).screenCombinationMode
+        refreshTitle()
     }
 
     private fun persistScreenCombinationMode() {
@@ -1217,11 +1554,32 @@ class AppView : ThemedComponentActivity(), AdapterFragmentCallbacks {
         if (selectedScreenCombinationMode == mode) return
         selectedScreenCombinationMode = mode
         persistScreenCombinationMode()
+        refreshTitle()
     }
 
     private fun clearDisplaySelection() {
         selectedDisplayId = null
-        refreshScreenCombinationModeFromPreferences()
+        updateAppViewTargetReminder()
+    }
+
+    /**
+     * Refreshes the non-focusable display reminder.
+     */
+    private fun updateAppViewTargetReminder() {
+        if (!::appViewTargetReminder.isInitialized) return
+
+        val displayLabel = selectedDisplayId?.let { id ->
+            if (id == VIRTUAL_DISPLAY_ID) {
+                getString(R.string.appview_display_selection_virtual)
+            } else {
+                displayOptions.firstOrNull { it.id == id }?.label
+            }
+        }
+        val reminder = displayLabel.orEmpty()
+
+        appViewTargetReminder.text = reminder
+        appViewTargetReminder.contentDescription = reminder.takeIf { it.isNotEmpty() }
+        appViewTargetReminder.visibility = if (reminder.isEmpty()) View.GONE else View.VISIBLE
     }
 
     /**
@@ -1287,28 +1645,8 @@ class AppView : ThemedComponentActivity(), AdapterFragmentCallbacks {
      * @return item宽度（像素）
      */
     private fun getCurrentItemWidth(): Int {
-        // 获取当前显示模式
-        val isLargeMode = isLargeItemMode()
-
-        // 根据模式返回对应的宽度
-        return if (isLargeMode) {
-            // 大图标模式：180dp
-            (180 * resources.displayMetrics.density).toInt()
-        } else {
-            // 小图标模式：120dp
-            (120 * resources.displayMetrics.density).toInt()
-        }
-    }
-
-    /**
-     * 判断当前是否为大图标模式
-     *
-     * @return true为大图标模式，false为小图标模式
-     */
-    private fun isLargeItemMode(): Boolean {
-        // 根据PreferenceConfiguration判断显示模式
         val prefs = PreferenceConfiguration.readPreferences(this)
-        return !prefs.smallIconMode // smallIconMode为false表示大图标模式
+        return AppGridAdapter.getItemWidthForPreferences(this, prefs)
     }
 
     /**
@@ -1399,9 +1737,6 @@ class AppView : ThemedComponentActivity(), AdapterFragmentCallbacks {
             backgroundChangeHandler.removeCallbacks(backgroundChangeRunnable!!)
             backgroundChangeRunnable = null
         }
-        displayCheckRunnable?.let { displayCheckHandler.removeCallbacks(it) }
-        displayCheckRunnable = null
-
         managerBinder?.clearForegroundComputer(uuidString)
         if (managerBinder != null) {
             unbindService(serviceConnection)
@@ -1427,6 +1762,9 @@ class AppView : ThemedComponentActivity(), AdapterFragmentCallbacks {
         managerBinder?.setForegroundComputer(uuidString)
         refreshScreenCombinationModeFromPreferences()
         startComputerUpdates()
+        scheduleDisplayCheck()
+        // 回到前台时，上一次设置可能已经被上一局串流刷新过
+        refreshLastSettingsInfoIfPossible()
         maybeShowAppViewFeatureGuide()
 
         if (BuildConfig.DEBUG && Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
@@ -1468,8 +1806,7 @@ class AppView : ThemedComponentActivity(), AdapterFragmentCallbacks {
 
         inForeground = false
         managerBinder?.clearForegroundComputer(uuidString)
-        displayCheckRunnable?.let { displayCheckHandler.removeCallbacks(it) }
-        displayCheckRunnable = null
+        displayLookup.pause()
         stopComputerUpdates()
         frameMetricsLogger?.stop()
         frameMetricsLogger = null
@@ -1655,7 +1992,7 @@ class AppView : ThemedComponentActivity(), AdapterFragmentCallbacks {
                         existingApp.app.appId == details.runningGameId) {
                     // This app was running and still is, so we're done now
                     // 但仍需要确保箭头可见
-                    updateRestoreButtonVisibility(details.runningGameId != 0)
+                    refreshTitle()
                     return@runOnUiThread
                 } else if (existingApp.app.appId == details.runningGameId) {
                     // This app wasn't running but now is
@@ -1679,7 +2016,7 @@ class AppView : ThemedComponentActivity(), AdapterFragmentCallbacks {
             }
 
             // 根据是否有运行中的应用来显示/隐藏恢复按钮
-            updateRestoreButtonVisibility(details.runningGameId != 0)
+            refreshTitle()
         }
     }
 
@@ -1831,9 +2168,6 @@ class AppView : ThemedComponentActivity(), AdapterFragmentCallbacks {
 
         // 设置事件监听器
         setupRecyclerViewListeners(rv)
-
-        // 应用UI配置
-        UiHelper.applyStatusBarPadding(rv)
     }
 
     /**
@@ -2070,7 +2404,7 @@ class AppView : ThemedComponentActivity(), AdapterFragmentCallbacks {
         return currentRecyclerView != null && (appGridAdapter?.count ?: 0) > 0
     }
 
-    private fun focusSelectedAppFromTopPanel() {
+    private fun focusSelectedApp() {
         val recyclerView = currentRecyclerView ?: return
         val itemCount = appGridAdapter?.count ?: return
         if (itemCount <= 0) return
@@ -2146,7 +2480,6 @@ class AppView : ThemedComponentActivity(), AdapterFragmentCallbacks {
             }
         }
 
-        UiHelper.applyStatusBarPadding(listView)
         listView.setOnItemLongClickListener { _, view, pos, _ ->
             val app = adapter.getItem(pos) as AppObject
             handleSelectionChange(pos, app)
@@ -2180,6 +2513,10 @@ class AppView : ThemedComponentActivity(), AdapterFragmentCallbacks {
         // 面板打开时按返回键/B键关闭面板而非退出界面
         if (isPanelOpen && keyCode == android.view.KeyEvent.KEYCODE_BUTTON_B) {
             closeTopPanel()
+            return true
+        }
+        if (keyCode == KeyEvent.KEYCODE_BUTTON_B && lastSettingsExpanded) {
+            lastSettingsExpanded = false
             return true
         }
         return super.onKeyDown(keyCode, event)

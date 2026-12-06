@@ -3,11 +3,14 @@ package com.limelight.grid
 import android.annotation.SuppressLint
 import android.content.Context
 import android.content.SharedPreferences
+import android.content.res.ColorStateList
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.drawable.AnimatedVectorDrawable
 import android.os.Handler
 import android.os.Looper
+import android.text.SpannableStringBuilder
+import android.text.Spanned
 import android.view.GestureDetector
 import android.view.LayoutInflater
 import android.view.MotionEvent
@@ -16,6 +19,8 @@ import android.view.ViewGroup
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
+import androidx.appcompat.content.res.AppCompatResources
+import androidx.core.graphics.ColorUtils
 import androidx.preference.PreferenceManager
 
 import com.limelight.utils.AppTheme
@@ -23,6 +28,7 @@ import com.limelight.utils.UiHelper
 import com.limelight.LimeLog
 import com.limelight.PcView
 import com.limelight.R
+import com.limelight.ui.CenterAlignedImageSpan
 import com.limelight.networkquality.StreamNetworkQualityStore
 import com.limelight.networkquality.supportsNetworkQualityProbe
 import com.limelight.nvstream.http.ComputerDetails
@@ -51,15 +57,7 @@ class PcGridAdapter(
 
     private var showUnpairedDevices: Boolean = sharedPreferences.getBoolean(PREF_SHOW_UNPAIRED_DEVICES, true)
 
-    fun interface AvatarClickListener {
-        fun onAvatarClick(computer: ComputerDetails, itemView: View)
-    }
-
-    private var avatarClickListener: AvatarClickListener? = null
-
-    fun setAvatarClickListener(listener: AvatarClickListener?) {
-        this.avatarClickListener = listener
-    }
+    var onAvatarClick: ((ComputerDetails) -> Unit)? = null
 
     fun updateLayoutWithPreferences(context: Context, prefs: PreferenceConfiguration) {
         setLayoutId(R.layout.pc_grid_item)
@@ -231,21 +229,45 @@ class PcGridAdapter(
         val overlayView = view.findViewById<ImageView>(R.id.grid_overlay)
         val txtView = view.findViewById<TextView>(R.id.grid_text)
         val spinnerView = view.findViewById<View>(R.id.grid_spinner)
-        val networkQualityView = view.findViewById<LinearLayout>(R.id.grid_network_quality)
-        val networkQualityText = view.findViewById<TextView>(R.id.grid_network_quality_text)
 
         val computer = filtered[i]
         // 把 UUID 挂到 view tag 上，PcView FLIP 重排动画需要从可见 view 反查"当前显示的 PC"
         // —— 不能依赖 adapter.getItem(pos) 因为 itemList 在 sortList() 后已同步重排
         view.setTag(R.id.grid_text, computer.details?.uuid)
         populateView(view, imgView, spinnerView, txtView, overlayView, computer)
-        updateNetworkQuality(networkQualityView, networkQualityText, computer)
+        updateCardFooter(view, computer)
 
         if (imgView != null) {
             setupImageTouchListener(imgView, view, computer)
         }
 
         return view
+    }
+
+    private fun updateCardFooter(view: View, computer: PcView.ComputerObject) {
+        val routeIcon = view.findViewById<ImageView>(R.id.grid_route_icon)
+        val networkQualityView = view.findViewById<LinearLayout>(R.id.grid_network_quality)
+        val networkQualityText = view.findViewById<TextView>(R.id.grid_network_quality_text)
+        updateNetworkQuality(networkQualityView, networkQualityText, computer)
+
+        val isAddCard = isAddComputerCard(computer)
+        val details = computer.details
+        val hasMultipleRoutes = !isAddCard && details.state == ComputerDetails.State.ONLINE &&
+                details.availableAddresses.size > 1
+        routeIcon.visibility = if (hasMultipleRoutes) View.VISIBLE else View.GONE
+        val hasNetworkQuality = networkQualityView.visibility == View.VISIBLE
+        view.findViewById<View>(R.id.grid_card_footer).visibility =
+            if (hasMultipleRoutes || hasNetworkQuality) View.VISIBLE else View.GONE
+
+        // Announce the marker with the card instead of adding a separate accessibility target.
+        view.contentDescription = if (isAddCard) null else {
+            val title = view.findViewById<TextView>(R.id.grid_text)
+            buildList {
+                add(title.contentDescription ?: title.text)
+                if (hasMultipleRoutes) add(context.getString(R.string.pc_multiple_addresses_description))
+                if (hasNetworkQuality) add(networkQualityText.text)
+            }.joinToString(", ")
+        }
     }
 
     private fun updateNetworkQuality(
@@ -284,7 +306,7 @@ class PcGridAdapter(
 
     @SuppressLint("ClickableViewAccessibility")
     private fun setupImageTouchListener(imageView: ImageView, itemView: View, computer: PcView.ComputerObject) {
-        if (isAddComputerCard(computer) || avatarClickListener == null) {
+        if (isAddComputerCard(computer) || onAvatarClick == null) {
             imageView.setOnTouchListener(null)
             imageView.isClickable = false
             return
@@ -294,7 +316,7 @@ class PcGridAdapter(
 
         val gestureDetector = GestureDetector(context, object : GestureDetector.SimpleOnGestureListener() {
             override fun onSingleTapUp(e: MotionEvent): Boolean {
-                avatarClickListener?.onAvatarClick(computerDetails, itemView)
+                onAvatarClick?.invoke(computerDetails)
                 return true
             }
 
@@ -311,8 +333,11 @@ class PcGridAdapter(
     @SuppressLint("SetTextI18n")
     override fun populateView(parentView: View, imgView: ImageView?, spinnerView: View?, txtView: TextView?, overlayView: ImageView?, obj: PcView.ComputerObject) {
         val accentBucket = AppTheme.activeBucket(context)
+        val accentColor = UiHelper.accentColor(context)
         parentView.findViewById<ImageView>(R.id.grid_network_quality_icon)?.imageTintList =
-            android.content.res.ColorStateList.valueOf(UiHelper.accentColor(context))
+            ColorStateList.valueOf(accentColor)
+        parentView.findViewById<ImageView>(R.id.grid_route_icon)?.imageTintList =
+            ColorStateList.valueOf(ColorUtils.blendARGB(PcCardDecor.textColor(context), accentColor, 0.22f))
         // 装饰层按色相桶换装（光晕/图标底；表面渐变在 populate* 里设置）
         parentView.findViewById<View>(R.id.pcIconGlow)?.background = PcCardDecor.glow(context, accentBucket)
         parentView.findViewById<View>(R.id.pcIconBg)?.background = PcCardDecor.iconBg(context, accentBucket)
@@ -335,6 +360,7 @@ class PcGridAdapter(
         overlayView.visibility = View.GONE
 
         txtView.text = context.getString(R.string.title_add_pc)
+        txtView.contentDescription = null
         txtView.alpha = 0.7f
         txtView.setTextColor(PcCardDecor.textColor(context))
     }
@@ -351,20 +377,28 @@ class PcGridAdapter(
         }
         imgView.alpha = if (isOnline) ONLINE_ALPHA else OFFLINE_ALPHA
 
-        parentView.background = if (isOnline && details.hasMultipleAddresses()) {
-            PcCardDecor.multiSelector(context, accentBucket)
-        } else {
-            PcCardDecor.selector(context, accentBucket)
-        }
+        parentView.background = PcCardDecor.selector(context, accentBucket)
 
         val isLoadingBoxArt = details.uuid != null && details.uuid in loadingUuids
         updateSpinner(spinnerView as ImageView, isUnknown || isLoadingBoxArt)
 
-        var displayName = details.name
-        if (isOnline && details.sunshineVersion != null && details.sunshineVersion?.endsWith("杂鱼") == true) {
-            displayName += "⚡"
+        val displayName = SpannableStringBuilder(details.name)
+        val hasFoundationBadge = isOnline && details.sunshineVersion?.endsWith("杂鱼") == true
+        if (hasFoundationBadge) {
+            val badge = AppCompatResources.getDrawable(context, R.drawable.ic_foundation_verified)!!.mutate()
+            badge.setTint(UiHelper.accentColor(context))
+            val size = txtView.textSize.toInt().coerceAtLeast(1)
+            badge.setBounds(0, 0, size, size)
+            displayName.append('\u00a0').append('\uFFFC')
+            displayName.setSpan(
+                CenterAlignedImageSpan(badge),
+                displayName.length - 1, displayName.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
+            )
         }
         txtView.text = displayName
+        txtView.contentDescription = if (hasFoundationBadge) {
+            context.getString(R.string.pc_name_foundation_sunshine_description, details.name)
+        } else null
         txtView.alpha = if (isOffline) 0.5f else 1.0f
         txtView.setTextColor(PcCardDecor.textColor(context, disabled = isOffline))
 

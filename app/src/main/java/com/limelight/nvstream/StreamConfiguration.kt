@@ -5,6 +5,11 @@ import com.limelight.nvstream.jni.MoonBridge
 
 class StreamConfiguration private constructor() {
 
+    internal fun updateResolution(width: Int, height: Int) {
+        this.width = width
+        this.height = height
+    }
+
     var app: NvApp = NvApp("Steam")
         private set
     var width: Int = 1280
@@ -18,6 +23,8 @@ class StreamConfiguration private constructor() {
     var clientRefreshRateX100: Int = 0
         private set
     var bitrate: Int = 10000
+    var fecPercentage: Int = -2
+        private set
     private var hostResolutionScaleX100: Int = 100
     var sops: Boolean = true
         private set
@@ -58,6 +65,7 @@ class StreamConfiguration private constructor() {
     var hostGamepad: String? = null
         private set
     var authoredPcmHaptics: Boolean = false
+    var authoredIrHaptics: Boolean = false
         private set
 
     /** Sunshine dynamic HDR negotiation (client opt-in). All zero = legacy client. */
@@ -88,6 +96,10 @@ class StreamConfiguration private constructor() {
         fun setRefreshRate(refreshRate: Int): Builder = apply { config.refreshRate = refreshRate }
         fun setLaunchRefreshRate(refreshRate: Int): Builder = apply { config.launchRefreshRate = refreshRate }
         fun setBitrate(bitrate: Int): Builder = apply { config.bitrate = bitrate }
+        fun setFecPercentage(percentage: Int): Builder = apply {
+            require(percentage in -2..100)
+            config.fecPercentage = percentage
+        }
         fun setResolutionScale(scale: Int): Builder = apply { config.hostResolutionScaleX100 = scale }
         fun setEnableSops(enable: Boolean): Builder = apply { config.sops = enable }
         fun enableAdaptiveResolution(enable: Boolean): Builder = apply { config.enableAdaptiveResolution = enable }
@@ -133,6 +145,7 @@ class StreamConfiguration private constructor() {
         }
 
         fun setAuthoredPcmHaptics(enabled: Boolean): Builder = apply { config.authoredPcmHaptics = enabled }
+        fun setAuthoredIrHaptics(enabled: Boolean): Builder = apply { config.authoredIrHaptics = enabled }
 
         fun setAudioBitrate(bitrate: Int): Builder = apply { config.audioBitrate = bitrate }
 
